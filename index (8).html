@@ -1,0 +1,948 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HotelPulse AI — Otel İtibar, Personel & Doluluk Analiz Platformu</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Inter', sans-serif; background-color: #f8fafc; color: #0f172a; }
+    @media print { .no-print { display: none !important; } }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <script>
+    const CONFIG = {
+      SUPABASE_URL: "https://zyzdbnaekyovbtsoqtcy.supabase.co",
+      SUPABASE_KEY: "sb_publishable_RrBkqzxYrjOvehfn8mdk-w_GYIzraUC",
+      GEMINI_API_KEY: "AQ.Ab8RN6L_1hpzF8qVoXCGb7yE3bGj3JuQVSe20nja99MUjQIXPg",
+      ADMIN_PASSWORD: "patron2026"
+    };
+  </script>
+
+  <!-- ÜST NAVİGASYON -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 no-print">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-lg bg-indigo-600 text-white flex items-center justify-center font-extrabold text-lg shadow-sm">H</div>
+        <div>
+          <span class="font-bold text-slate-900 text-lg tracking-tight">HotelPulse</span>
+          <span class="ml-1.5 text-xs font-semibold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-100">ORM & AI</span>
+        </div>
+      </div>
+      <div id="nav-actions" class="hidden flex items-center gap-2 sm:gap-3">
+        <span id="active-user-badge" class="text-xs font-medium bg-slate-100 text-slate-700 px-3 py-1.5 rounded-lg"></span>
+        <button onclick="openApiKeyModal()" class="text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 px-3 py-1.5 rounded-lg border border-indigo-200 transition">🔑 API Key</button>
+        <button onclick="logout()" class="text-xs font-semibold text-rose-600 hover:bg-rose-50 px-3 py-1.5 rounded-lg border border-rose-200 transition">Çıkış</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- UYARI / BİLDİRİM KUTUSU -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden max-w-md bg-slate-900 text-white text-sm px-4 py-3 rounded-xl shadow-lg"></div>
+
+  <!-- API KEY GÜNCELLEME PENCERESİ (MODAL) -->
+  <div id="apikey-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-slate-900 text-base">🔑 Google Gemini API Key Ayarı</h3>
+        <button onclick="closeApiKeyModal()" class="text-slate-400 hover:text-slate-700 font-bold text-lg">&times;</button>
+      </div>
+      <p class="text-xs text-slate-600 leading-relaxed">
+        Google AI Studio'dan aldığınız <b>AIzaSy...</b> ile başlayan geçerli API anahtarını aşağıya yapıştırın. Tarayıcınıza kalıcı olarak kaydedilir ve kod düzenlemenize gerek kalmaz.
+      </p>
+      <div>
+        <label class="block text-[11px] font-bold text-slate-700 uppercase mb-1">Yeni Gemini API Key</label>
+        <input type="text" id="modal-api-input" placeholder="AIzaSy..." class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs font-mono focus:outline-none focus:border-indigo-600">
+      </div>
+      <div class="flex items-center justify-end gap-2 pt-2">
+        <button onclick="testAndSaveApiKey()" id="btn-test-key" class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl text-xs transition">
+          Bağlantıyı Test Et ve Kaydet
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 1. GİRİŞ EKRANI -->
+  <main id="login-view" class="flex-1 flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8">
+      <div class="text-center mb-6">
+        <h1 class="text-2xl font-bold text-slate-900">Yönetim Paneli Girişi</h1>
+        <p class="text-sm text-slate-500 mt-1">Otel misafir ilişkileri ve itibar analizi sistemi</p>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2 p-1 bg-slate-100 rounded-xl mb-6">
+        <button id="tab-hotel" onclick="switchLoginTab('hotel')" class="py-2 text-sm font-semibold rounded-lg bg-white text-slate-900 shadow-sm transition">Otel Girişi</button>
+        <button id="tab-admin" onclick="switchLoginTab('admin')" class="py-2 text-sm font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition">Süper Admin</button>
+      </div>
+
+      <form id="hotel-login-form" onsubmit="handleHotelLogin(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Yönetici E-Posta</label>
+          <input type="email" id="login-email" value="mudur@antalyaotel.com" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-indigo-600">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Şifre</label>
+          <input type="password" id="login-pass" value="123456" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-indigo-600">
+        </div>
+        <button type="submit" class="w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl text-sm shadow-sm transition">Otel Paneline Giriş Yap</button>
+      </form>
+
+      <form id="admin-login-form" onsubmit="handleAdminLogin(event)" class="space-y-4 hidden">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Sistem Sahibi (Admin) Şifresi</label>
+          <input type="password" id="admin-pass-input" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-indigo-600" placeholder="patron2026">
+        </div>
+        <button type="submit" class="w-full py-3 bg-slate-900 hover:bg-slate-800 text-white font-semibold rounded-xl text-sm shadow-sm transition">Süper Admin Panelini Aç</button>
+      </form>
+    </div>
+  </main>
+
+  <!-- 2. SÜPER ADMİN PANELİ -->
+  <section id="admin-view" class="hidden max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+    <div>
+      <h2 class="text-2xl font-bold text-slate-900">Süper Admin — Otel & Lisans Yönetimi</h2>
+      <p class="text-sm text-slate-500">Sisteme bağlı tüm otelleri yönetin, platform URL'lerini bağlayın ve yeni otel hesabı açın.</p>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm h-fit">
+        <h3 class="font-bold text-slate-900 text-base mb-4">Yeni Otel Oluştur & URL Bağla</h3>
+        <form onsubmit="createHotel(event)" class="space-y-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Otel Adı *</label>
+            <input type="text" id="new-hotel-name" required class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" placeholder="Örn: Beceren Hotel Uludağ">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Toplam Oda Sayısı *</label>
+            <input type="number" id="new-hotel-rooms" required value="100" min="1" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Booking.com Otel URL</label>
+            <input type="text" id="new-hotel-booking" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" placeholder="https://www.booking.com/hotel/...">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Agoda Otel URL</label>
+            <input type="text" id="new-hotel-agoda" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" placeholder="https://www.agoda.com/...">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Google İşletme / Haritalar URL</label>
+            <input type="text" id="new-hotel-google" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" placeholder="https://maps.google.com/...">
+          </div>
+          <div class="pt-2 border-t border-slate-100">
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Otel Müdürü E-Posta *</label>
+            <input type="email" id="new-hotel-email" required class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" placeholder="gm@oteladi.com">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Otel Müdürü Giriş Şifresi *</label>
+            <input type="text" id="new-hotel-pass" required value="Otel2026!" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm">
+          </div>
+          <button type="submit" class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl text-sm transition">Oteli Kaydet ve Aktifleştir</button>
+        </form>
+      </div>
+
+      <div class="lg:col-span-2 bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="font-bold text-slate-900 text-base">Sisteme Kayıtlı Oteller</h3>
+          <button onclick="loadAdminHotels()" class="text-xs font-semibold text-indigo-600 hover:underline">Listeyi Yenile</button>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr class="border-b border-slate-200 text-xs text-slate-500 uppercase">
+                <th class="py-3 px-2">Otel & Oda</th>
+                <th class="py-3 px-2">Giriş Bilgisi</th>
+                <th class="py-3 px-2">Bağlı Linkler</th>
+                <th class="py-3 px-2">Durum</th>
+                <th class="py-3 px-2 text-right">İşlem</th>
+              </tr>
+            </thead>
+            <tbody id="admin-hotels-table" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. OTEL YÖNETİCİ & GENEL MÜDÜR PANELİ -->
+  <section id="hotel-view" class="hidden max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+    
+    <!-- Üst Kontrol Çubuğu -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm no-print">
+      <div>
+        <div class="flex items-center gap-2">
+          <h2 id="hotel-title" class="text-xl sm:text-2xl font-bold text-slate-900">Otel Adı</h2>
+          <span id="hotel-rooms-badge" class="text-xs font-semibold bg-slate-100 text-slate-700 px-2.5 py-1 rounded-md">100 Oda</span>
+        </div>
+        <p class="text-xs text-slate-500 mt-1">Misafir İlişkileri, Ön Büro ve Genel Müdür Karar Destek Ekranı</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <button onclick="generateExecutiveActionPlan()" id="btn-action-plan" class="px-4 py-2.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-semibold rounded-xl transition">
+          🧠 AI Yönetici Aksiyon Planı Üret
+        </button>
+        <button onclick="downloadPDFReport()" class="px-4 py-2.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold rounded-xl flex items-center gap-2 shadow-sm transition">
+          <span>📄 Kurumsal PDF Raporu İndir</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Hızlı İşlem Barı: Doluluk + Tekli / Toplu Yorum Girişi -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 no-print">
+      
+      <!-- Doluluk Girişi -->
+      <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between">
+        <div>
+          <h3 class="font-bold text-slate-900 text-sm mb-1">Günlük Otel Doluluk Girişi</h3>
+          <p class="text-xs text-slate-500 mb-4">Yorumları doluluk yoğunluğuna göre oranlamak için bugünkü dolu odayı girin.</p>
+          <form onsubmit="saveOccupancy(event)" class="space-y-3">
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Tarih</label>
+                <input type="date" id="occ-date" required class="w-full px-2.5 py-2 rounded-lg border border-slate-300 text-xs">
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Dolu Oda Sayısı</label>
+                <input type="number" id="occ-rooms" required min="0" placeholder="Örn: 85" class="w-full px-2.5 py-2 rounded-lg border border-slate-300 text-xs">
+              </div>
+            </div>
+            <button type="submit" class="w-full py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-lg text-xs transition">Doluluk Oranını Kaydet</button>
+          </form>
+        </div>
+        <div id="latest-occupancy-box" class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
+          <span class="text-slate-500">Güncel Kayıtlı Doluluk:</span>
+          <span id="current-occ-display" class="font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-md">%85</span>
+        </div>
+      </div>
+
+      <!-- Tekli & Toplu (Bulk Paste) AI Yorum Analiz Motoru -->
+      <div class="lg:col-span-2 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div class="flex items-center gap-2 bg-slate-100 p-1 rounded-xl">
+            <button type="button" id="mode-bulk-btn" onclick="switchInputMode('bulk')" class="px-3 py-1.5 text-xs font-bold rounded-lg bg-white text-indigo-700 shadow-sm transition">
+              ⚡ Toplu Yorum Yapıştır (10+ Yorum)
+            </button>
+            <button type="button" id="mode-single-btn" onclick="switchInputMode('single')" class="px-3 py-1.5 text-xs font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition">
+              Tekli Yorum Ekle
+            </button>
+          </div>
+          <span class="text-[11px] font-semibold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded">TR / EN / RU / DE / AR</span>
+        </div>
+
+        <!-- TOPLU YORUM FORMU -->
+        <form id="bulk-review-form" onsubmit="analyzeBulkReviews(event)" class="space-y-3">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <p class="text-xs text-slate-500">Booking, Google veya Agoda sayfasındaki yorumları topluca seçip (Ctrl+C) buraya yapıştırın. AI isimleri, puanları ve departmanları otomatik ayırır.</p>
+            <select id="bulk-platform" class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold bg-white shrink-0">
+              <option value="Booking.com">Kaynak: Booking.com</option>
+              <option value="Agoda">Kaynak: Agoda</option>
+              <option value="Google">Kaynak: Google</option>
+              <option value="TripAdvisor">Kaynak: TripAdvisor</option>
+            </select>
+          </div>
+          <textarea id="bulk-text" rows="4" required placeholder="Örnek: Booking veya Google sayfasından kopyaladığınız karışık yorum metnini olduğu gibi buraya yapıştırın... AI içindeki tüm misafirleri tek tek ayıklayıp tabloya işleyecektir." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:outline-none focus:border-indigo-600"></textarea>
+          <button type="submit" id="ai-bulk-btn" class="w-full sm:w-auto px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl text-xs shadow-sm transition">
+            ⚡ Tüm Yorumları Otomatik Ayır, Analiz Et ve Kaydet
+          </button>
+        </form>
+
+        <!-- TEKLİ YORUM FORMU -->
+        <form id="single-review-form" onsubmit="analyzeAndSaveReview(event)" class="space-y-3 hidden">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <select id="rev-platform" class="px-3 py-2 rounded-lg border border-slate-300 text-xs font-medium bg-white">
+              <option value="Booking.com">Booking.com</option>
+              <option value="Agoda">Agoda</option>
+              <option value="Google">Google Yorumlar</option>
+              <option value="TripAdvisor">TripAdvisor</option>
+            </select>
+            <input type="text" id="rev-guest" required placeholder="Misafir Adı (Örn: Ivan Petrov)" class="px-3 py-2 rounded-lg border border-slate-300 text-xs">
+            <input type="number" id="rev-rating" step="0.1" min="1" max="10" required placeholder="Puan (1-10 arası, Örn: 8.5)" class="px-3 py-2 rounded-lg border border-slate-300 text-xs">
+          </div>
+          <textarea id="rev-text" rows="3" required placeholder="Misafir yorumunu herhangi bir dilde buraya yapıştırın..." class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs focus:outline-none focus:border-indigo-600"></textarea>
+          <button type="submit" id="ai-analyze-btn" class="w-full sm:w-auto px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl text-xs shadow-sm transition">
+            ✨ Yapay Zeka ile Analiz Et, Puanla ve Cevap Yaz
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- KURUMSAL PDF RAPOR ALANI -->
+    <div id="pdf-report-area" class="space-y-6 bg-[#f8fafc] p-1">
+      
+      <!-- Kurumsal PDF Başlık Kapağı -->
+      <div class="bg-slate-900 text-white p-6 rounded-2xl shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <div class="text-[11px] font-bold uppercase tracking-widest text-indigo-300">YÖNETİM KURULU İTİBAR, PERSONEL & KALİTE RAPORU</div>
+          <h1 id="pdf-hotel-name" class="text-2xl sm:text-3xl font-extrabold mt-1 tracking-tight">Otel Adı</h1>
+          <p id="pdf-hotel-meta" class="text-xs text-slate-300 mt-1">Kapasite: 100 Oda • Çok Dilli Misafir Deneyimi & Doluluk Korelasyon Analizi</p>
+        </div>
+        <div class="sm:text-right border-t sm:border-t-0 pt-3 sm:pt-0 border-slate-700">
+          <div class="text-[11px] text-slate-400 uppercase">Rapor Düzenleme Tarihi</div>
+          <div id="pdf-report-date" class="text-sm font-bold text-white mt-0.5">-</div>
+          <div class="text-[11px] text-emerald-400 font-semibold mt-1">HotelPulse AI Doğrulanmış Analiz</div>
+        </div>
+      </div>
+
+      <!-- Üst KPI Kartları -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white p-4 rounded-2xl border border-slate-200">
+          <div class="text-xs text-slate-500 font-medium">Toplam Analiz Edilen Yorum</div>
+          <div id="kpi-total-reviews" class="text-2xl font-extrabold text-slate-900 mt-1">0</div>
+        </div>
+        <div class="bg-white p-4 rounded-2xl border border-slate-200">
+          <div class="text-xs text-slate-500 font-medium">Ortalama Misafir Puanı</div>
+          <div id="kpi-avg-rating" class="text-2xl font-extrabold text-indigo-600 mt-1">-</div>
+        </div>
+        <div class="bg-white p-4 rounded-2xl border border-slate-200">
+          <div class="text-xs text-slate-500 font-medium">Yüksek Doluluk (%80+) Puanı</div>
+          <div id="kpi-high-occ-rating" class="text-2xl font-extrabold text-amber-600 mt-1">-</div>
+        </div>
+        <div class="bg-white p-4 rounded-2xl border border-slate-200">
+          <div class="text-xs text-slate-500 font-medium">Normal Doluluk (&lt;%80) Puanı</div>
+          <div id="kpi-low-occ-rating" class="text-2xl font-extrabold text-emerald-600 mt-1">-</div>
+        </div>
+      </div>
+
+      <!-- GENEL MÜDÜR AI YÖNETİCİ AKSİYON PLANI PANELİ -->
+      <div class="bg-white p-5 rounded-2xl border-2 border-indigo-100 shadow-sm">
+        <div class="flex items-center justify-between mb-3">
+          <div class="flex items-center gap-2">
+            <span class="w-7 h-7 rounded-lg bg-indigo-600 text-white flex items-center justify-center text-xs font-bold">AI</span>
+            <div>
+              <h3 class="font-bold text-slate-900 text-sm">Genel Müdür Stratejik Aksiyon Planı & Doluluk Uyarıları</h3>
+              <p class="text-[11px] text-slate-500">Tüm yorumlar ve doluluk oranları çaprazlanarak üretilen operasyonel karar önerileri</p>
+            </div>
+          </div>
+          <button onclick="generateExecutiveActionPlan()" class="no-print text-xs font-semibold text-indigo-600 hover:underline">Yeniden Hesapla</button>
+        </div>
+        <div id="executive-action-box" class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-500 md:col-span-3">
+            Yorumlar eklendikçe otomatik operasyonel öneriler burada oluşur veya sağ üstteki <b>"AI Yönetici Aksiyon Planı Üret"</b> butonuna basarak tüm verilerden kapsamlı yönetici özeti çıkarabilirsiniz.
+          </div>
+        </div>
+      </div>
+
+      <!-- 3'lü Analiz Izgarası -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="bg-white p-5 rounded-2xl border border-slate-200">
+          <h3 class="font-bold text-slate-900 text-sm mb-3">Otel Güçlü & Zayıf Yönleri (Doluluk Bazlı)</h3>
+          <div id="strengths-weaknesses-box" class="space-y-3 text-xs">
+            <p class="text-slate-400">Henüz analiz edilmiş veri yok.</p>
+          </div>
+        </div>
+
+        <div class="bg-white p-5 rounded-2xl border border-slate-200">
+          <h3 class="font-bold text-slate-900 text-sm mb-3">Departman Bazlı Analiz</h3>
+          <div id="department-stats-box" class="space-y-2.5 text-xs">
+            <p class="text-slate-400">Henüz departman verisi yok.</p>
+          </div>
+        </div>
+
+        <div class="bg-white p-5 rounded-2xl border border-slate-200">
+          <h3 class="font-bold text-slate-900 text-sm mb-3">Personel Performans & İsim Analizi</h3>
+          <div id="staff-stats-box" class="space-y-2.5 text-xs">
+            <p class="text-slate-400">Henüz yorumlarda tespit edilen personel yok.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Gelen Yorumlar Listesi -->
+      <div class="bg-white p-5 rounded-2xl border border-slate-200">
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="font-bold text-slate-900 text-base">Gelen Yorumlar, Türkçe Çevirileri & Hazır AI Cevapları</h3>
+          <span class="text-xs text-slate-500 no-print">Tek tıkla kopyalayıp doğrudan ilgili platforma yapıştırın</span>
+        </div>
+        <div id="reviews-list" class="space-y-4">
+          <p class="text-sm text-slate-400 text-center py-6">Henüz yorum eklenmedi. Yukarıdaki kutudan ilk yorumları analiz edin.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    let sb = null;
+    try {
+      sb = window.supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_KEY);
+    } catch (e) { console.error("Supabase init hatası:", e); }
+
+    let currentHotel = null;
+    let currentOccupancyRate = 85;
+    let cachedReviews = [];
+
+    // Kayıtlı yeni API Key varsa onu kullan
+    function getActiveGeminiKey() {
+      const saved = localStorage.getItem("hotelpulse_gemini_key");
+      return (saved && saved.trim().length > 10) ? saved.trim() : CONFIG.GEMINI_API_KEY.trim();
+    }
+
+    function openApiKeyModal() {
+      document.getElementById("modal-api-input").value = getActiveGeminiKey();
+      document.getElementById("apikey-modal").classList.remove("hidden");
+    }
+
+    function closeApiKeyModal() {
+      document.getElementById("apikey-modal").classList.add("hidden");
+    }
+
+    async function testAndSaveApiKey() {
+      const inputKey = document.getElementById("modal-api-input").value.trim();
+      const btn = document.getElementById("btn-test-key");
+      if (!inputKey) return showToast("Lütfen bir API anahtarı girin.");
+      btn.disabled = true;
+      btn.textContent = "⏳ Anahtar Doğrulanıyor...";
+      try {
+        localStorage.setItem("hotelpulse_gemini_key", inputKey);
+        await callGeminiWithFallback("Sadece OK yaz.");
+        showToast("✅ API Key doğrulandı ve kaydedildi!");
+        closeApiKeyModal();
+      } catch (err) {
+        showToast("❌ " + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Bağlantıyı Test Et ve Kaydet";
+      }
+    }
+
+    document.getElementById('occ-date').valueAsDate = new Date();
+    document.getElementById('pdf-report-date').textContent = new Date().toLocaleDateString('tr-TR', { year: 'numeric', month: 'long', day: 'numeric' });
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.remove('hidden');
+      setTimeout(() => t.classList.add('hidden'), 7000);
+    }
+
+    function cleanUrl(url) {
+      if (!url) return "";
+      return url.split('?')[0].trim();
+    }
+
+    function switchInputMode(mode) {
+      const bulkForm = document.getElementById('bulk-review-form');
+      const singleForm = document.getElementById('single-review-form');
+      const bBtn = document.getElementById('mode-bulk-btn');
+      const sBtn = document.getElementById('mode-single-btn');
+      if (mode === 'bulk') {
+        bulkForm.classList.remove('hidden'); singleForm.classList.add('hidden');
+        bBtn.className = "px-3 py-1.5 text-xs font-bold rounded-lg bg-white text-indigo-700 shadow-sm transition";
+        sBtn.className = "px-3 py-1.5 text-xs font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition";
+      } else {
+        singleForm.classList.remove('hidden'); bulkForm.classList.add('hidden');
+        sBtn.className = "px-3 py-1.5 text-xs font-bold rounded-lg bg-white text-indigo-700 shadow-sm transition";
+        bBtn.className = "px-3 py-1.5 text-xs font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition";
+      }
+    }
+
+    function switchLoginTab(type) {
+      const hForm = document.getElementById('hotel-login-form');
+      const aForm = document.getElementById('admin-login-form');
+      const tHotel = document.getElementById('tab-hotel');
+      const tAdmin = document.getElementById('tab-admin');
+      if (type === 'hotel') {
+        hForm.classList.remove('hidden'); aForm.classList.add('hidden');
+        tHotel.className = "py-2 text-sm font-semibold rounded-lg bg-white text-slate-900 shadow-sm transition";
+        tAdmin.className = "py-2 text-sm font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition";
+      } else {
+        aForm.classList.remove('hidden'); hForm.classList.add('hidden');
+        tAdmin.className = "py-2 text-sm font-semibold rounded-lg bg-white text-slate-900 shadow-sm transition";
+        tHotel.className = "py-2 text-sm font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition";
+      }
+    }
+
+    function handleAdminLogin(e) {
+      e.preventDefault();
+      const pass = document.getElementById('admin-pass-input').value;
+      if (pass === CONFIG.ADMIN_PASSWORD) {
+        document.getElementById('login-view').classList.add('hidden');
+        document.getElementById('admin-view').classList.remove('hidden');
+        document.getElementById('nav-actions').classList.remove('hidden');
+        document.getElementById('active-user-badge').textContent = "👑 Süper Admin (Sistem Sahibi)";
+        loadAdminHotels();
+      } else {
+        showToast("Hatalı Admin şifresi!");
+      }
+    }
+
+    async function handleHotelLogin(e) {
+      e.preventDefault();
+      const email = document.getElementById('login-email').value.trim();
+      const pass = document.getElementById('login-pass').value.trim();
+
+      const { data, error } = await sb.from('hotels').select('*').eq('manager_email', email).eq('manager_password', pass).single();
+      if (error || !data) {
+        return showToast("E-posta veya şifre hatalı!");
+      }
+      if (!data.is_active) {
+        return showToast("Bu otelin lisansı pasif durumda.");
+      }
+
+      currentHotel = data;
+      document.getElementById('login-view').classList.add('hidden');
+      document.getElementById('hotel-view').classList.remove('hidden');
+      document.getElementById('nav-actions').classList.remove('hidden');
+      document.getElementById('active-user-badge').textContent = "🏨 " + currentHotel.name;
+      document.getElementById('hotel-title').textContent = currentHotel.name;
+      document.getElementById('hotel-rooms-badge').textContent = currentHotel.total_rooms + " Oda";
+      
+      document.getElementById('pdf-hotel-name').textContent = currentHotel.name;
+      document.getElementById('pdf-hotel-meta').textContent = "Kapasite: " + currentHotel.total_rooms + " Oda • Çok Dilli Misafir Deneyimi, Personel & Doluluk Analizi";
+
+      loadHotelDashboard();
+    }
+
+    function logout() { location.reload(); }
+
+    async function createHotel(e) {
+      e.preventDefault();
+      const payload = {
+        name: document.getElementById('new-hotel-name').value.trim(),
+        total_rooms: parseInt(document.getElementById('new-hotel-rooms').value),
+        booking_url: cleanUrl(document.getElementById('new-hotel-booking').value),
+        agoda_url: cleanUrl(document.getElementById('new-hotel-agoda').value),
+        google_url: cleanUrl(document.getElementById('new-hotel-google').value),
+        manager_email: document.getElementById('new-hotel-email').value.trim(),
+        manager_password: document.getElementById('new-hotel-pass').value.trim(),
+        is_active: true
+      };
+
+      const { error } = await sb.from('hotels').insert([payload]);
+      if (error) return showToast("Hata: " + error.message);
+
+      showToast("Otel başarıyla oluşturuldu!");
+      e.target.reset();
+      loadAdminHotels();
+    }
+
+    async function loadAdminHotels() {
+      const { data } = await sb.from('hotels').select('*').order('created_at', { ascending: false });
+      const tbody = document.getElementById('admin-hotels-table');
+      if (!data || data.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" class="py-4 text-center text-slate-400">Kayıtlı otel bulunamadı.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = data.map(h => `
+        <tr class="hover:bg-slate-50">
+          <td class="py-3 px-2">
+            <div class="font-bold text-slate-900">${h.name}</div>
+            <div class="text-xs text-slate-500">${h.total_rooms} Oda</div>
+          </td>
+          <td class="py-3 px-2 text-xs">
+            <div class="font-medium text-slate-700">${h.manager_email}</div>
+            <div class="text-slate-400">Şifre: ${h.manager_password}</div>
+          </td>
+          <td class="py-3 px-2 text-xs space-x-1">
+            ${h.booking_url ? `<a href="${h.booking_url}" target="_blank" class="px-2 py-0.5 bg-blue-50 text-blue-700 rounded font-medium">Booking</a>` : ''}
+            ${h.agoda_url ? `<a href="${h.agoda_url}" target="_blank" class="px-2 py-0.5 bg-purple-50 text-purple-700 rounded font-medium">Agoda</a>` : ''}
+            ${h.google_url ? `<a href="${h.google_url}" target="_blank" class="px-2 py-0.5 bg-emerald-50 text-emerald-700 rounded font-medium">Google</a>` : ''}
+          </td>
+          <td class="py-3 px-2">
+            <span class="px-2 py-1 rounded-full text-[11px] font-semibold ${h.is_active ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">
+              ${h.is_active ? 'Aktif' : 'Pasif'}
+            </span>
+          </td>
+          <td class="py-3 px-2 text-right">
+            <button onclick="toggleHotelStatus('${h.id}', ${h.is_active})" class="text-xs font-semibold px-3 py-1.5 rounded-lg border border-slate-300 hover:bg-slate-100">
+              ${h.is_active ? 'Durdur' : 'Aktifleştir'}
+            </button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    async function toggleHotelStatus(id, currentStatus) {
+      await sb.from('hotels').update({ is_active: !currentStatus }).eq('id', id);
+      showToast("Otel lisans durumu güncellendi.");
+      loadAdminHotels();
+    }
+
+    async function saveOccupancy(e) {
+      e.preventDefault();
+      const record_date = document.getElementById('occ-date').value;
+      const occupied_rooms = parseInt(document.getElementById('occ-rooms').value);
+      const rate = Math.min(100, Math.round((occupied_rooms / currentHotel.total_rooms) * 100));
+
+      const { error } = await sb.from('daily_occupancy').upsert([{
+        hotel_id: currentHotel.id,
+        record_date,
+        occupied_rooms
+      }], { onConflict: 'hotel_id,record_date' });
+
+      if (error) return showToast("Doluluk kaydedilemedi: " + error.message);
+      currentOccupancyRate = rate;
+      document.getElementById('current-occ-display').textContent = `%${rate} (${occupied_rooms}/${currentHotel.total_rooms} Oda)`;
+      showToast(`Doluluk oranı %${rate} olarak kaydedildi!`);
+    }
+
+    // DİNAMİK GEMINI MODEL KEŞİF + FALLBACK MOTORU
+    async function callGeminiWithFallback(prompt) {
+      const apiKey = getActiveGeminiKey();
+      let candidateModels = ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash", "gemini-3.8-flash"];
+
+      // 1. Önce hesabın açık modellerini Google'dan dinamik olarak sorgula
+      try {
+        const listRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`);
+        const listJson = await listRes.json();
+        if (listJson.error) {
+          if (listJson.error.message && listJson.error.message.toLowerCase().includes("api key not valid")) {
+            openApiKeyModal();
+            throw new Error("API Key geçersiz! Sağ üstteki '🔑 API Key' butonundan Google AI Studio'daki 'AIzaSy...' anahtarınızı girin.");
+          }
+        }
+        if (listJson.models && Array.isArray(listJson.models)) {
+          const valid = listJson.models
+            .filter(m => m.supportedGenerationMethods && m.supportedGenerationMethods.includes("generateContent") && m.name.includes("flash"))
+            .map(m => m.name.replace("models/", ""));
+          if (valid.length > 0) {
+            candidateModels = [...new Set([...valid, ...candidateModels])];
+          }
+        }
+      } catch (e) {
+        if (e.message.includes("API Key geçersiz")) throw e;
+      }
+
+      // 2. Bulunan modelleri sırayla dene
+      let lastError = "";
+      for (const model of candidateModels) {
+        try {
+          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+          });
+          const json = await res.json();
+          if (json.candidates && json.candidates[0] && json.candidates[0].content) {
+            return json.candidates[0].content.parts[0].text.trim();
+          }
+          lastError = json.error ? json.error.message : "Boş yanıt";
+          if (lastError.toLowerCase().includes("api key not valid")) {
+            openApiKeyModal();
+            throw new Error("API Key geçersiz! Açılan pencereye Google AI Studio'dan aldığınız 'AIzaSy...' anahtarını yapıştırın.");
+          }
+        } catch (err) {
+          if (err.message.includes("API Key geçersiz")) throw err;
+          lastError = err.message;
+        }
+      }
+      throw new Error("AI Bağlantı Hatası: " + lastError);
+    }
+
+    // 1. TOPLU YORUM AYRIŞTIRMA VE ANALİZ
+    async function analyzeBulkReviews(e) {
+      e.preventDefault();
+      const btn = document.getElementById('ai-bulk-btn');
+      const platform = document.getElementById('bulk-platform').value;
+      const rawBulk = document.getElementById('bulk-text').value.trim();
+
+      btn.disabled = true;
+      btn.textContent = "⏳ Yapay Zeka Tüm Yorumları Ayırıyor ve Analiz Ediyor...";
+
+      const prompt = [
+        "Sen kıdemli bir otel misafir ilişkileri analistisin. Aşağıda Booking, Google veya Agoda sayfasından topluca kopyalanmış karmaşık bir metin var.",
+        "Bu metnin içindeki HER BİR misafir yorumunu tek tek tespit et, gereksiz site yazılarını (tarih, faydalı buldunuz mu vb.) temizle ve SADECE geçerli bir JSON dizisi (array) döndür. Başka hiçbir açıklama yazma.",
+        "",
+        "Ham Metin:",
+        rawBulk,
+        "",
+        "Otelin O Günkü Doluluk Oranı: %" + currentOccupancyRate,
+        "",
+        'Döndüreceğin JSON dizisi formatı: [{"guest_name": "Misafir adı", "rating": 8.5, "original_lang": "Dili", "original_text": "Orijinal yorum", "translated_text": "Türkçe çeviri", "sentiment": "Pozitif/Negatif/Nötr", "department": "Ön Büro/F&B/Kat Hizmetleri/Teknik Servis/Genel", "staff_mentioned": "Çalışan ismi veya null", "staff_sentiment": "Pozitif/Negatif/null", "ai_summary": "1 cümle özet", "ai_reply_suggestion": "Kendi dilinde cevap"}]'
+      ].join("\n");
+
+      try {
+        let rawText = await callGeminiWithFallback(prompt);
+        rawText = rawText.replace(/```json/gi, '').replace(/```/g, '').trim();
+        const items = JSON.parse(rawText);
+
+        if (!Array.isArray(items) || items.length === 0) {
+          throw new Error("Metin içinde ayrıştırılabilir yorum bulunamadı.");
+        }
+
+        const rows = items.map(ai => ({
+          hotel_id: currentHotel.id,
+          platform,
+          guest_name: ai.guest_name || "Misafir",
+          original_lang: ai.original_lang || "Bilinmiyor",
+          original_text: ai.original_text,
+          translated_text: ai.translated_text,
+          rating: Number(ai.rating) || 8.0,
+          sentiment: ai.sentiment || "Nötr",
+          department: ai.department || "Genel",
+          staff_mentioned: (!ai.staff_mentioned || ai.staff_mentioned === "null") ? null : ai.staff_mentioned,
+          staff_sentiment: (!ai.staff_sentiment || ai.staff_sentiment === "null") ? null : ai.staff_sentiment,
+          ai_summary: ai.ai_summary,
+          ai_reply_suggestion: ai.ai_reply_suggestion,
+          occupancy_rate: currentOccupancyRate
+        }));
+
+        const { error } = await sb.from('reviews').insert(rows);
+        if (error) throw error;
+
+        showToast(`⚡ Harika! ${rows.length} adet yorum otomatik ayrıştırıldı ve kaydedildi!`);
+        document.getElementById('bulk-text').value = "";
+        await loadHotelDashboard();
+        generateExecutiveActionPlan();
+      } catch (err) {
+        console.error(err);
+        showToast("❌ " + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "⚡ Tüm Yorumları Otomatik Ayır, Analiz Et ve Kaydet";
+      }
+    }
+
+    // 2. TEKLİ YORUM ANALİZİ
+    async function analyzeAndSaveReview(e) {
+      e.preventDefault();
+      const btn = document.getElementById('ai-analyze-btn');
+      const platform = document.getElementById('rev-platform').value;
+      const guest_name = document.getElementById('rev-guest').value.trim();
+      const rating = parseFloat(document.getElementById('rev-rating').value);
+      const original_text = document.getElementById('rev-text').value.trim();
+
+      btn.disabled = true;
+      btn.textContent = "⏳ Yapay Zeka Analiz Ediyor...";
+
+      const prompt = [
+        "Sen profesyonel bir otel misafir ilişkileri yöneticisisin. Aşağıdaki otel yorumunu analiz et ve SADECE saf JSON döndür.",
+        "Yorum: " + original_text,
+        "Puan: " + rating + "/10",
+        "Otel Doluluk Oranı: %" + currentOccupancyRate,
+        'JSON şablonu: {"original_lang": "Dili", "translated_text": "Türkçe çeviri", "sentiment": "Pozitif/Negatif/Nötr", "department": "Ön Büro/F&B/Kat Hizmetleri/Teknik Servis/Genel", "staff_mentioned": "İsim veya null", "staff_sentiment": "Pozitif/Negatif/null", "ai_summary": "1 cümle özet", "ai_reply_suggestion": "Kendi dilinde nazik cevap"}'
+      ].join("\n");
+
+      try {
+        let rawText = await callGeminiWithFallback(prompt);
+        rawText = rawText.replace(/```json/gi, '').replace(/```/g, '').trim();
+        const ai = JSON.parse(rawText);
+
+        const { error } = await sb.from('reviews').insert([{
+          hotel_id: currentHotel.id,
+          platform,
+          guest_name,
+          original_lang: ai.original_lang,
+          original_text,
+          translated_text: ai.translated_text,
+          rating,
+          sentiment: ai.sentiment,
+          department: ai.department,
+          staff_mentioned: (!ai.staff_mentioned || ai.staff_mentioned === "null") ? null : ai.staff_mentioned,
+          staff_sentiment: (!ai.staff_sentiment || ai.staff_sentiment === "null") ? null : ai.staff_sentiment,
+          ai_summary: ai.ai_summary,
+          ai_reply_suggestion: ai.ai_reply_suggestion,
+          occupancy_rate: currentOccupancyRate
+        }]);
+
+        if (error) throw error;
+
+        showToast("✅ Yorum analiz edildi ve kaydedildi!");
+        document.getElementById('rev-guest').value = "";
+        document.getElementById('rev-text').value = "";
+        await loadHotelDashboard();
+      } catch (err) {
+        console.error(err);
+        showToast("❌ " + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "✨ Yapay Zeka ile Analiz Et, Puanla ve Cevap Yaz";
+      }
+    }
+
+    // 3. GENEL MÜDÜR AI YÖNETİCİ AKSİYON PLANI ÜRETİCİ
+    async function generateExecutiveActionPlan() {
+      if (!cachedReviews || cachedReviews.length === 0) {
+        return showToast("Aksiyon planı üretmek için önce en az 1 yorum analiz etmelisiniz.");
+      }
+      const box = document.getElementById('executive-action-box');
+      const btn = document.getElementById('btn-action-plan');
+      btn.disabled = true;
+      box.innerHTML = '<div class="p-4 rounded-xl bg-indigo-50 text-indigo-700 font-medium md:col-span-3">⏳ Genel Müdür için doluluk ve departman bazlı stratejik aksiyon planı oluşturuluyor...</div>';
+
+      const summaryList = cachedReviews.slice(0, 25).map(r => 
+        `[Puan:${r.rating} | Doluluk:%${r.occupancy_rate || 85} | Dept:${r.department} | Personel:${r.staff_mentioned || '-'}] ${r.ai_summary}`
+      ).join("\n");
+
+      const prompt = [
+        "Sen 5 yıldızlı bir otelin Kalite ve Operasyon Direktörüsün. Aşağıdaki misafir yorumu özetlerini ve doluluk oranlarını inceleyerek Genel Müdür'e 3 somut aksiyon kartı hazırla. SADECE saf JSON dizisi (3 elemanlı) döndür.",
+        "Veriler:",
+        summaryList,
+        'JSON formatı: [{"type": "critical", "title": "Acil Operasyonel Müdahale", "advice": "2 cümle somut tavsiye"}, {"type": "staff", "title": "Personel Ödüllendirme & Eğitim", "advice": "2 cümle somut tavsiye"}, {"type": "revenue", "title": "Puan & Gelir Artırma Fırsatı", "advice": "2 cümle somut tavsiye"}]'
+      ].join("\n");
+
+      try {
+        let rawText = await callGeminiWithFallback(prompt);
+        rawText = rawText.replace(/```json/gi, '').replace(/```/g, '').trim();
+        const cards = JSON.parse(rawText);
+
+        const styles = {
+          critical: "bg-rose-50 border-rose-200 text-rose-900",
+          staff: "bg-amber-50 border-amber-200 text-amber-900",
+          revenue: "bg-emerald-50 border-emerald-200 text-emerald-900"
+        };
+        const icons = { critical: "🚨", staff: "🏆", revenue: "📈" };
+
+        box.innerHTML = cards.map(c => `
+          <div class="p-4 rounded-xl border ${styles[c.type] || 'bg-slate-50 border-slate-200 text-slate-800'}">
+            <div class="font-bold text-xs mb-1.5">${icons[c.type] || '📌'} ${c.title}</div>
+            <p class="text-[11px] leading-relaxed opacity-90">${c.advice}</p>
+          </div>
+        `).join('');
+        showToast("🧠 Genel Müdür Aksiyon Planı güncellendi!");
+      } catch (err) {
+        box.innerHTML = `<div class="p-3 rounded-xl bg-rose-50 text-rose-700 md:col-span-3">Aksiyon planı oluşturulamadı: ${err.message}</div>`;
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function loadHotelDashboard() {
+      const { data: occData } = await sb.from('daily_occupancy').select('*').eq('hotel_id', currentHotel.id).order('record_date', { ascending: false }).limit(1);
+      if (occData && occData.length > 0) {
+        currentOccupancyRate = Math.min(100, Math.round((occData[0].occupied_rooms / currentHotel.total_rooms) * 100));
+        document.getElementById('current-occ-display').textContent = `%${currentOccupancyRate} (${occData[0].occupied_rooms}/${currentHotel.total_rooms} Oda)`;
+      }
+
+      const { data: reviews } = await sb.from('reviews').select('*').eq('hotel_id', currentHotel.id).order('created_at', { ascending: false });
+      cachedReviews = reviews || [];
+      if (cachedReviews.length === 0) return;
+
+      document.getElementById('kpi-total-reviews').textContent = cachedReviews.length;
+      const avg = (cachedReviews.reduce((acc, r) => acc + Number(r.rating), 0) / cachedReviews.length).toFixed(1);
+      document.getElementById('kpi-avg-rating').textContent = avg + " / 10";
+
+      const highOccRevs = cachedReviews.filter(r => (r.occupancy_rate || 0) >= 80);
+      const lowOccRevs = cachedReviews.filter(r => (r.occupancy_rate || 0) < 80);
+      document.getElementById('kpi-high-occ-rating').textContent = highOccRevs.length ? (highOccRevs.reduce((a, b) => a + Number(b.rating), 0) / highOccRevs.length).toFixed(1) : "-";
+      document.getElementById('kpi-low-occ-rating').textContent = lowOccRevs.length ? (lowOccRevs.reduce((a, b) => a + Number(b.rating), 0) / lowOccRevs.length).toFixed(1) : "-";
+
+      const posRevs = cachedReviews.filter(r => r.sentiment === 'Pozitif');
+      const negRevs = cachedReviews.filter(r => r.sentiment === 'Negatif');
+      document.getElementById('strengths-weaknesses-box').innerHTML = `
+        <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-100">
+          <div class="font-bold text-emerald-800 mb-1">✅ Öne Çıkan Güçlü Yönler (${posRevs.length} Yorum)</div>
+          <p class="text-emerald-700">${posRevs.slice(0, 2).map(r => r.ai_summary).join(' • ') || 'Henüz pozitif özet yok.'}</p>
+        </div>
+        <div class="p-3 rounded-xl bg-rose-50 border border-rose-100">
+          <div class="font-bold text-rose-800 mb-1">⚠️ Geliştirilmesi Gereken Alanlar (${negRevs.length} Yorum)</div>
+          <p class="text-rose-700">${negRevs.slice(0, 2).map(r => r.ai_summary).join(' • ') || 'Kritik şikayet tespit edilmedi.'}</p>
+        </div>
+      `;
+
+      const deptMap = {};
+      cachedReviews.forEach(r => {
+        const d = r.department || 'Genel';
+        if (!deptMap[d]) deptMap[d] = { count: 0, totalRating: 0, neg: 0 };
+        deptMap[d].count++;
+        deptMap[d].totalRating += Number(r.rating);
+        if (r.sentiment === 'Negatif') deptMap[d].neg++;
+      });
+      document.getElementById('department-stats-box').innerHTML = Object.entries(deptMap).map(([dept, st]) => {
+        const dAvg = (st.totalRating / st.count).toFixed(1);
+        return `
+          <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+            <div>
+              <div class="font-bold text-slate-800">${dept}</div>
+              <div class="text-[11px] text-slate-500">${st.count} yorum (${st.neg} şikayet)</div>
+            </div>
+            <span class="font-extrabold text-sm ${dAvg >= 7.5 ? 'text-emerald-600' : 'text-rose-600'}">${dAvg}</span>
+          </div>
+        `;
+      }).join('');
+
+      const staffMap = {};
+      cachedReviews.filter(r => r.staff_mentioned).forEach(r => {
+        const name = r.staff_mentioned;
+        if (!staffMap[name]) staffMap[name] = { pos: 0, neg: 0, dept: r.department };
+        if (r.staff_sentiment === 'Negatif') staffMap[name].neg++;
+        else staffMap[name].pos++;
+      });
+      const staffEntries = Object.entries(staffMap);
+      document.getElementById('staff-stats-box').innerHTML = staffEntries.length ? staffEntries.map(([name, st]) => `
+        <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+          <div>
+            <div class="font-bold text-slate-800">👤 ${name}</div>
+            <div class="text-[11px] text-slate-500">Departman: ${st.dept}</div>
+          </div>
+          <div class="flex gap-1.5 text-[11px] font-bold">
+            <span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-700">+${st.pos} Övgü</span>
+            ${st.neg > 0 ? `<span class="px-2 py-0.5 rounded bg-rose-100 text-rose-700">-${st.neg} Şikayet</span>` : ''}
+          </div>
+        </div>
+      `).join('') : '<p class="text-slate-400">Yorumlarda henüz personel ismi geçmedi.</p>';
+
+      document.getElementById('reviews-list').innerHTML = cachedReviews.map(r => {
+        let targetUrl = currentHotel.booking_url || 'https://admin.booking.com';
+        if (r.platform === 'Agoda' && currentHotel.agoda_url) targetUrl = currentHotel.agoda_url;
+        if (r.platform === 'Google' && currentHotel.google_url) targetUrl = currentHotel.google_url;
+
+        return `
+          <div class="p-4 rounded-2xl border border-slate-200 bg-slate-50/50 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="px-2.5 py-0.5 rounded-md text-xs font-bold bg-indigo-100 text-indigo-800">${r.platform}</span>
+                <span class="font-bold text-sm text-slate-900">${r.guest_name}</span>
+                <span class="text-xs text-slate-500">(${r.original_lang})</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-semibold px-2 py-0.5 rounded bg-slate-200 text-slate-700">Doluluk: %${r.occupancy_rate || '-'}</span>
+                <span class="text-xs font-bold px-2.5 py-0.5 rounded ${r.sentiment === 'Pozitif' ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">Puan: ${r.rating}/10</span>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+              <div class="p-3 bg-white rounded-xl border border-slate-200">
+                <div class="font-semibold text-slate-400 mb-1">Orijinal Yorum (${r.original_lang}):</div>
+                <p class="text-slate-700 italic">"${r.original_text}"</p>
+              </div>
+              <div class="p-3 bg-white rounded-xl border border-slate-200">
+                <div class="font-semibold text-indigo-600 mb-1">Türkçe Çeviri & AI Özeti:</div>
+                <p class="text-slate-800">"${r.translated_text}"</p>
+                <p class="mt-1.5 text-[11px] font-semibold text-slate-500">📌 ${r.ai_summary}</p>
+              </div>
+            </div>
+
+            <div class="p-3 bg-indigo-50/60 rounded-xl border border-indigo-100 space-y-2 no-print">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-indigo-900">🤖 AI Cevap Taslağı (${r.original_lang} dilinde hazırlandı):</span>
+                ${r.is_replied ? '<span class="text-[11px] font-bold text-emerald-700">✓ Cevaplandı İşaretlendi</span>' : ''}
+              </div>
+              <textarea id="reply-box-${r.id}" rows="2" class="w-full p-2.5 rounded-lg border border-indigo-200 text-xs bg-white text-slate-800">${r.ai_reply_suggestion || ''}</textarea>
+              <div class="flex flex-wrap items-center justify-end gap-2">
+                <button onclick="copyAndOpenPlatform('${r.id}', '${targetUrl}')" class="px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-lg text-xs transition">
+                  📋 Cevabı Kopyala & ${r.platform}'da Aç ↗
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function copyAndOpenPlatform(reviewId, url) {
+      const text = document.getElementById('reply-box-' + reviewId).value;
+      navigator.clipboard.writeText(text);
+      await sb.from('reviews').update({ is_replied: true }).eq('id', reviewId);
+      showToast("Cevap panoya kopyalandı! Platform sayfası açılıyor.");
+      window.open(url, '_blank');
+      loadHotelDashboard();
+    }
+
+    function downloadPDFReport() {
+      const element = document.getElementById('pdf-report-area');
+      const opt = {
+        margin: 0.35,
+        filename: `${currentHotel.name.replace(/\s+/g, '_')}_Yonetim_Kurulu_Raporu.pdf`,
+        image: { type: 'jpeg', quality: 0.98 },
+        html2canvas: { scale: 2 },
+        jsPDF: { unit: 'in', format: 'a4', orientation: 'portrait' }
+      };
+      showToast("Kurumsal PDF yönetici raporu hazırlanıyor...");
+      html2pdf().set(opt).from(element).save();
+    }
+  </script>
+</body>
+</html>
