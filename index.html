@@ -763,7 +763,11 @@ function upsertVenueFromRow(row){
 
 // ───────── Okuma ─────────
 let _renderQueued=false;
-function scheduleRender(){if(_renderQueued)return;_renderQueued=true;requestAnimationFrame(()=>{_renderQueued=false;render();});}
+// Arka plan güncellemeleri ekranı yeniden çizerken kullanıcının formlara yazdıklarını korur
+function captureFormInputs(){const vals={};document.querySelectorAll("#main-view input[id], #main-view textarea[id], #main-view select[id]").forEach(el=>{if(el.type==="file"||el.type==="hidden")return;vals[el.id]=(el.type==="checkbox"||el.type==="radio")?{c:el.checked}:{v:el.value};});return vals;}
+function restoreFormInputs(vals){for(const[id,val]of Object.entries(vals)){const el=document.getElementById(id);if(!el||!document.getElementById("main-view").contains(el))continue;if("c"in val)el.checked=val.c;else if(el.value!==val.v){el.value=val.v;}}}
+function renderPreservingInputs(){const vals=captureFormInputs();render();restoreFormInputs(vals);}
+function scheduleRender(){if(_renderQueued)return;_renderQueued=true;requestAnimationFrame(()=>{_renderQueued=false;renderPreservingInputs();});}
 
 async function fetchPublicData(){
   if(!useBackend)return;
@@ -881,7 +885,7 @@ async function _resolveUserRoleImpl(){
     state.isAdminLogged=false;
     if(state.loggedBizRole!=="staff"){state.loggedBizId=null;state.loggedBizRole="owner";state.managedBookings=[];}
     if(getSavedStaffSession())await restoreOrValidateStaffSession();
-    if(seq===_roleResolveSeq)render();
+    if(seq===_roleResolveSeq)renderPreservingInputs();
     return;
   }
   clearStaffSession();
@@ -890,7 +894,7 @@ async function _resolveUserRoleImpl(){
   if(adminRow){
     state.isAdminLogged=true;state.loggedBizId=null;state.loggedBizRole="owner";
     await Promise.all([fetchPrivateData(null),fetchManagedBookings()]);
-    if(seq===_roleResolveSeq)render();
+    if(seq===_roleResolveSeq)renderPreservingInputs();
     return;
   }
   state.isAdminLogged=false;
@@ -905,7 +909,7 @@ async function _resolveUserRoleImpl(){
   }else{
     state.loggedBizId=null;state.loggedBizRole="owner";state.managedBookings=[];
   }
-  if(seq===_roleResolveSeq)render();
+  if(seq===_roleResolveSeq)renderPreservingInputs();
 }
 
 async function loadInitialData(){
