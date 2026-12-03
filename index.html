@@ -245,9 +245,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 </div>
 <div id="modal-root"></div>
 <div id="toast-root"></div>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
 <script>
 (function(){
@@ -285,8 +283,8 @@ function renderPwaInstallBar(){
   return`<div class="pwa-install-banner"><div style="flex:1;cursor:pointer;" onclick="triggerPwaInstall()"><div style="font-size:12px;font-weight:700;color:#FDE68A;">📲 ${lbl}</div><div style="font-size:11px;color:#E2E8F0;">${sub}</div></div><button class="btn-sm" style="background:#D4AF37;color:#083329;border:none;font-weight:700;cursor:pointer;white-space:nowrap;" onclick="triggerPwaInstall()">${state.lang==="tr"?"Yükle":"Install"}</button><span style="font-size:14px;color:#CBD5E1;cursor:pointer;padding:2px 4px;" onclick="sessionStorage.setItem('yerin_hide_pwa','1'); render();">✕</span></div>`;
 }
 
-const _0xCfg={apiKey:["AIzaSyBPmSPliiDV9v","CTHyYK35FoyPaX301uA9k"].join(""),authDomain:"vipass-b999c.firebaseapp.com",projectId:"vipass-b999c",storageBucket:"vipass-b999c.firebasestorage.app",messagingSenderId:"1013535717211",appId:"1:1013535717211:web:a13a4a50e9685b91bc0c7e"};
-const _0xAdm=["admin","@","yerin.co"].join("");
+// Yalnızca eski Firebase verisini içe aktarma aracı kullanır
+const LEGACY_FIREBASE_CFG={apiKey:["AIzaSyBPmSPliiDV9v","CTHyYK35FoyPaX301uA9k"].join(""),authDomain:"vipass-b999c.firebaseapp.com",projectId:"vipass-b999c",storageBucket:"vipass-b999c.firebasestorage.app",messagingSenderId:"1013535717211",appId:"1:1013535717211:web:a13a4a50e9685b91bc0c7e"};
 const TURKEY_CITIES=[
   "Tümü","Adana","Adıyaman","Afyonkarahisar","Ağrı","Aksaray","Amasya","Ankara","Antalya","Ardahan","Artvin",
   "Aydın","Balıkesir","Bartın","Batman","Bayburt","Bilecik","Bingöl","Bitlis","Bolu","Burdur","Bursa",
@@ -688,13 +686,32 @@ const DYNAMIC_PHRASES=[["Deniz Manzaralı Teras",{en:"Sea View Terrace",ru:"Те
 function translateDynamic(text){if(!text||state.lang==="tr")return text;let out=String(text);for(const[tr,map]of DYNAMIC_PHRASES){if(out.includes(tr)&&map[state.lang])out=out.split(tr).join(map[state.lang]);}return out;}
 function t(key){return(UI_TEXT[state.lang]&&UI_TEXT[state.lang][key])||(UI_TEXT.tr[key]||key);}
 
-const STORAGE_KEY_VENUES="yerin_venues_v1",STORAGE_KEY_CATS="yerin_categories_v1",STORAGE_KEY_AREAS="yerin_area_options_v1",STORAGE_KEY_MY_IDS="yerin_my_booking_ids_v1",STORAGE_KEY_LAST_SUBMIT="yerin_last_submit_ts",STORAGE_KEY_STAFF_SESSION="yerin_staff_session_v1";
-let db=null,auth=null,useFirestore=false;
-if(_0xCfg&&_0xCfg.apiKey&&_0xCfg.projectId){try{firebase.initializeApp(_0xCfg);db=firebase.firestore();auth=firebase.auth();useFirestore=true;document.getElementById("db-status-dot").classList.add("live");}catch(e){}}
+const STORAGE_KEY_VENUES="yerin_venues_cache_v2",STORAGE_KEY_CATS="yerin_categories_cache_v2",STORAGE_KEY_AREAS="yerin_area_options_cache_v2",STORAGE_KEY_MY_BOOKINGS="yerin_my_bookings_v2",STORAGE_KEY_LAST_SUBMIT="yerin_last_submit_ts",STORAGE_KEY_STAFF_SESSION="yerin_staff_session_v2";
+
+// ═════════════════════ Supabase bağlantısı ═════════════════════
+const SB_URL="https://zmdcsdhdnljvpmztcedn.supabase.co";
+const SB_KEY="sb_publishable_-i4NAfnh6Mzx9kGvyomzcA_xValcg4O";
+let sb=null,useBackend=false;
+// Personel oturumu belirteci her isteğe "x-staff-token" başlığı olarak eklenir (RLS bunu okur)
+function staffAwareFetch(input,init){
+  const tok=getStaffToken();
+  if(tok){
+    const headers=new Headers((init&&init.headers)||(input instanceof Request?input.headers:undefined));
+    headers.set("x-staff-token",tok);
+    init={...(init||{}),headers};
+  }
+  return fetch(input,init);
+}
+try{
+  if(typeof supabase!=="undefined"&&supabase.createClient){
+    sb=supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,storageKey:"yerin_sb_auth"},global:{fetch:staffAwareFetch}});
+    useBackend=true;
+    document.getElementById("db-status-dot").classList.add("live");
+  }
+}catch(e){sb=null;useBackend=false;}
 
 const urlParams=new URLSearchParams(window.location.search),directVenueParam=urlParams.get("mekan");
-let state={lang:"tr",view:directVenueParam?"venueDetail":"explore",directModeVenueId:directVenueParam||null,searchQuery:"",sortBy:"default",selectedCity:"Tümü",selectedCategory:"all",activeVenueId:directVenueParam||null,currentUser:null,authLoading:false,creatingBizAuth:false,loginMode:"owner",loggedBizId:null,loggedBizRole:"owner",isAdminLogged:false,bizTab:"requests",statsPeriod:"month",accSubTab:"ledger",accPeriod:"month",adminTab:"venues",adminVenueFilter:"all",categories:JSON.parse(JSON.stringify(DEFAULT_CATEGORIES)),areaOptions:[...DEFAULT_AREAS],venues:[],myBookings:[],managedBookings:[],simOffsetMinutes:0,newMenuItemImgData:"",admNewVenueImgData:"",admEditVenueImgData:"",telPeriod:"7d",telVenueFilter:"all"};
-let unsubVenues=null,unsubCats=null,unsubAreas=null,unsubManagedBookings=null,unsubMyBookingDocs={};
+let state={lang:"tr",view:directVenueParam?"venueDetail":"explore",directModeVenueId:directVenueParam||null,searchQuery:"",sortBy:"default",selectedCity:"Tümü",selectedCategory:"all",activeVenueId:directVenueParam||null,currentUser:null,authLoading:false,creatingBizAuth:false,submitting:false,loginMode:"owner",loggedBizId:null,loggedBizRole:"owner",isAdminLogged:false,bizTab:"requests",statsPeriod:"month",accSubTab:"ledger",accPeriod:"month",adminTab:"venues",adminVenueFilter:"all",categories:JSON.parse(JSON.stringify(DEFAULT_CATEGORIES)),areaOptions:[...DEFAULT_AREAS],venues:[],myBookings:[],managedBookings:[],simOffsetMinutes:0,newMenuItemImgData:"",admNewVenueImgData:"",admEditVenueImgData:"",telPeriod:"7d",telVenueFilter:"all",importLog:""};
 
 function todayISO(){const now=new Date();return`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,"0")}-${String(now.getDate()).padStart(2,"0")}`;}
 function currentYearMonth(){return todayISO().slice(0,7);}
@@ -703,184 +720,323 @@ function getAvailableSlotQuota(v,dateStr,slotTime,specialist=""){const flow=getV
 function isSlotPastToday(dateStr,slotTime){if(dateStr!==todayISO())return false;const now=new Date(),[hh,mm]=slotTime.split(":").map(Number);return(hh*60+mm)<=(now.getHours()*60+now.getMinutes());}
 function formatWhatsAppNumber(raw){let digits=String(raw||"").replace(/\D/g,"");if(digits.startsWith("00"))digits=digits.slice(2);if(digits.startsWith("0")&&digits.length===11)digits="90"+digits.slice(1);else if(digits.length===10&&digits.startsWith("5"))digits="90"+digits;return digits;}
 function isValidPhone(raw){const digits=String(raw||"").replace(/\D/g,"");return digits.length>=10&&digits.length<=15;}
-function getMyBookingIds(){try{const cur=JSON.parse(localStorage.getItem(STORAGE_KEY_MY_IDS)||"[]"),legacy=JSON.parse(localStorage.getItem("vipass_my_booking_ids_v11")||"[]");return[...new Set([...cur,...legacy])];}catch{return[];}}
-function saveMyBookingIds(ids){localStorage.setItem(STORAGE_KEY_MY_IDS,JSON.stringify([...new Set(ids)]));}
 
-async function createBusinessAuthUserSilently(email,password){
-  if(typeof firebase==="undefined"||!_0xCfg)return{ok:false,msg:"Firebase başlatılamadı"};
-  const secondaryName="yerin_secondary_auth_"+Date.now();
-  let secApp=null;
-  try{
-    secApp=firebase.initializeApp(_0xCfg,secondaryName);
-    const secAuth=secApp.auth();
-    await secAuth.createUserWithEmailAndPassword(email,password);
-    await secAuth.signOut();
-    await secApp.delete();
-    return{ok:true,created:true};
-  }catch(err){
-    if(secApp){try{await secApp.delete();}catch(e){}}
-    if(err&&err.code==="auth/email-already-in-use"){
-      return{ok:true,created:false};
-    }
-    return{ok:false,msg:(err&&err.message)||"Kullanıcı oluşturulamadı"};
+// Müşterinin kendi rezervasyonları: {id, token} listesi (token olmadan rezervasyon okunamaz)
+function getMyBookingRefs(){const list=safeJsonParse(localStorage.getItem(STORAGE_KEY_MY_BOOKINGS),[]);return Array.isArray(list)?list.filter(x=>x&&x.id&&x.token):[];}
+function saveMyBookingRefs(list){const seen=new Set();try{localStorage.setItem(STORAGE_KEY_MY_BOOKINGS,JSON.stringify(list.filter(x=>x&&x.id&&!seen.has(x.id)&&seen.add(x.id)).slice(0,100)));}catch(e){}}
+function getMyBookingToken(id){const ref=getMyBookingRefs().find(x=>x.id===id);return ref?ref.token:"";}
+
+// ───────── Satır ↔ uygulama nesnesi dönüşümleri ─────────
+const VENUE_FIELD_MAP={id:"id",name:"name",category:"category",city:"city",district:"district",whatsapp:"whatsapp",website_url:"websiteUrl",instagram_url:"instagramUrl",google_map_url:"googleMapUrl",google_reviews_url:"googleReviewsUrl",description:"description",booking_rule:"bookingRule",image:"image",voucher_image:"voucherImage",active:"active",featured:"featured",transfer_enabled:"transferEnabled",board_enabled:"boardEnabled",accounting_enabled:"accountingEnabled",rating_sum:"ratingSum",rating_count:"ratingCount",default_slot_quota:"defaultSlotQuota",capacity_total:"capacityTotal",time_slots:"timeSlots",areas:"areas",closed_areas:"closedAreas",closed_dates:"closedDates",specialists:"specialists",menu_items:"menuItems",slot_quotas:"slotQuotas",daily_sold:"dailySold",daily_booked:"dailyBooked"};
+// Sayaçlar yalnızca sunucu tarafında (tetikleyici / RPC) değişir; genel kaydetmede gönderilmez
+const VENUE_SERVER_ONLY=new Set(["id","rating_sum","rating_count","slot_quotas","daily_sold","daily_booked"]);
+const PRIV_FIELD_MAP={owner_email:"ownerEmail",guest_notes:"guestNotes",accounting:"accounting"};
+const BOOKING_FIELD_MAP={id:"id",customer_token:"customerToken",pass_code:"passCode",venue_id:"venueId",venue_name:"venueName",category:"category",date:"date",time:"time",guests:"guests",adults:"adults",children:"children",child_ages:"childAges",area:"area",service_id:"serviceId",service_name:"serviceName",service_price:"servicePrice",specialist:"specialist",transfer:"transfer",hotel_name:"hotelName",custom_note:"customNote",customer_name:"customerName",customer_phone:"customerPhone",customer_lang:"customerLang",summary:"summary",status:"status",checked_in:"checkedIn",is_walk_in:"isWalkIn",is_test_booking:"isTestBooking",pay_status:"payStatus",paid_amount:"paidAmount",total_bill_amount:"totalBillAmount",paid_date:"paidDate",pay_method:"payMethod",rated:"rated",rating:"rating",private_review:"privateReview",created_at:"createdAt"};
+const BOOKING_IMMUTABLE=new Set(["id","customer_token","venue_id","created_at"]);
+
+const serverVenueRows={},serverPrivRows={},serverBookingRows={};
+// Sunucu kopyaları ayrı tutulur; uygulama nesneleri yerinde değiştirilse bile fark doğru hesaplanır
+const cloneRow=r=>r==null?r:JSON.parse(JSON.stringify(r));
+function venueFromRow(row){const v={};for(const[col,key]of Object.entries(VENUE_FIELD_MAP))v[key]=row[col];v.ratingSum=Number(v.ratingSum||0);v.closedDates=v.closedDates||[];return v;}
+function venueToRow(v){const row={};for(const[col,key]of Object.entries(VENUE_FIELD_MAP)){if(v[key]!==undefined)row[col]=v[key];}return row;}
+function mergePrivIntoVenue(v,priv){if(!v||!priv)return;v.ownerEmail=priv.owner_email||"";v.guestNotes=priv.guest_notes||{};v.accounting=priv.accounting||{ledger:[],cari:[],staff:[]};v.hasStaffPin=Boolean(priv.staff_pin_hash);v._privLoaded=true;}
+function bookingFromRow(row){const b={};for(const[col,key]of Object.entries(BOOKING_FIELD_MAP))b[key]=row[col];b.paidDate=b.paidDate||"";b.paidAmount=Number(b.paidAmount||0);b.totalBillAmount=Number(b.totalBillAmount||0);b.childAges=b.childAges||[];return b;}
+function bookingToRow(b){const row={};for(const[col,key]of Object.entries(BOOKING_FIELD_MAP)){if(b[key]!==undefined)row[col]=b[key];}if(row.paid_date==="")row.paid_date=null;delete row.customer_token;return row;}
+function diffRow(next,prev,skip){const patch={};for(const[k,val]of Object.entries(next)){if(skip&&skip.has(k))continue;if(JSON.stringify(val)!==JSON.stringify(prev?prev[k]:undefined))patch[k]=val;}return patch;}
+
+const SERVER_ERROR_TEXT={
+  venue_unavailable:"Bu işletme şu an rezervasyon almıyor.",invalid_date:"Geçerli bir tarih seçin.",day_closed:"Seçilen tarih rezervasyona kapalı.",
+  invalid_name:"Lütfen adınızı ve soyadınızı yazın.",invalid_phone:"Geçerli bir telefon numarası girin.",rate_limited:"Çok sık rezervasyon denemesi. Lütfen birkaç dakika sonra tekrar deneyin.",
+  invalid_time:"Lütfen bir saat seçin.",slot_past:"Seçilen saat geçti.",invalid_specialist:"Seçilen uzman artık mevcut değil.",area_closed:"Seçilen bölüm şu an kapalı.",
+  slot_full:"Bu saat doldu, lütfen başka bir saat seçin.",invalid_service:"Lütfen bir hizmet / paket seçin.",sold_out:"Bu paket bu tarih için tükendi.",capacity_full:"Bu tarih için yeterli kapasite kalmadı.",
+  invalid_credentials:"E-posta veya PIN hatalı.",too_many_attempts:"Çok fazla hatalı deneme. 15 dakika sonra tekrar deneyin.",forbidden:"Bu işlem için yetkiniz yok.",invalid_pin:"PIN 4 rakam olmalıdır.",invalid_rating:"Geçerli bir puan seçin."
+};
+function serverErrorMessage(err){const raw=String((err&&(err.message||err.error||err))||"");const code=Object.keys(SERVER_ERROR_TEXT).find(k=>raw.includes(k));return code?SERVER_ERROR_TEXT[code]:(state.lang==="tr"?"İşlem tamamlanamadı, bağlantınızı kontrol edip tekrar deneyin.":"Something went wrong, please try again.");}
+
+function cacheVenues(){try{localStorage.setItem(STORAGE_KEY_VENUES,JSON.stringify(state.venues.map(v=>{const c={...v};delete c.accounting;delete c.guestNotes;delete c.ownerEmail;return c;})));}catch(e){}}
+function upsertVenueFromRow(row){
+  serverVenueRows[row.id]=cloneRow(row);
+  const fresh=venueFromRow(row),idx=state.venues.findIndex(v=>v.id===row.id);
+  if(idx>=0){const old=state.venues[idx];const merged={...fresh};if(old._privLoaded){merged.ownerEmail=old.ownerEmail;merged.guestNotes=old.guestNotes;merged.accounting=old.accounting;merged.hasStaffPin=old.hasStaffPin;merged._privLoaded=true;}state.venues[idx]=merged;}
+  else state.venues.push(fresh);
+}
+
+// ───────── Okuma ─────────
+let _renderQueued=false;
+function scheduleRender(){if(_renderQueued)return;_renderQueued=true;requestAnimationFrame(()=>{_renderQueued=false;render();});}
+
+async function fetchPublicData(){
+  if(!useBackend)return;
+  const[cats,areas,venues]=await Promise.all([
+    sb.from("categories").select("*").order("sort_order").order("created_at"),
+    sb.from("area_options").select("*").order("sort_order").order("name"),
+    sb.from("venues").select("*").order("created_at")
+  ]);
+  if(!cats.error&&cats.data.length>0){state.categories=cats.data.map(c=>({id:c.id,icon:c.icon,name:c.name,nameEn:c.name_en,nameRu:c.name_ru,nameDe:c.name_de,flowType:c.flow_type}));try{localStorage.setItem(STORAGE_KEY_CATS,JSON.stringify(state.categories));}catch(e){}}
+  if(!areas.error){state.areaOptions=areas.data.map(a=>a.name);try{localStorage.setItem(STORAGE_KEY_AREAS,JSON.stringify(state.areaOptions));}catch(e){}}
+  if(!venues.error){
+    const ids=new Set(venues.data.map(r=>r.id));
+    state.venues=state.venues.filter(v=>ids.has(v.id));
+    venues.data.forEach(upsertVenueFromRow);
+    cacheVenues();
   }
 }
-
-function getSavedStaffSession(){
-  try{return JSON.parse(sessionStorage.getItem(STORAGE_KEY_STAFF_SESSION)||"null");}catch{return null;}
+async function fetchVenueById(id){
+  if(!useBackend||!id)return;
+  const{data,error}=await sb.from("venues").select("*").eq("id",id).maybeSingle();
+  if(!error&&data){upsertVenueFromRow(data);cacheVenues();}
 }
+async function fetchPrivateData(venueId){
+  if(!useBackend)return;
+  let q=sb.from("venue_private").select("*");
+  if(venueId)q=q.eq("venue_id",venueId);
+  const{data,error}=await q;
+  if(error||!data)return;
+  data.forEach(p=>{serverPrivRows[p.venue_id]=cloneRow(p);mergePrivIntoVenue(state.venues.find(v=>v.id===p.venue_id),p);});
+}
+async function fetchManagedBookings(){
+  if(!useBackend)return;
+  if(!state.isAdminLogged&&!state.loggedBizId){state.managedBookings=[];return;}
+  let q=sb.from("bookings").select("*").order("created_at",{ascending:false}).limit(2000);
+  if(!state.isAdminLogged)q=q.eq("venue_id",state.loggedBizId);
+  const{data,error}=await q;
+  if(error)return;
+  data.forEach(r=>{serverBookingRows[r.id]=cloneRow(r);});
+  state.managedBookings=data.map(bookingFromRow);
+}
+async function fetchMyBookings(){
+  if(!useBackend)return;
+  const refs=getMyBookingRefs();
+  if(refs.length===0){state.myBookings=[];return;}
+  const{data,error}=await sb.rpc("get_customer_bookings",{p_items:refs});
+  if(error||!Array.isArray(data))return;
+  state.myBookings=data.map(bookingFromRow);
+  // Sunucuda artık olmayan (silinmiş) rezervasyonları cihazdan da kaldır
+  const alive=new Set(data.map(r=>r.id));
+  saveMyBookingRefs(refs.filter(r=>alive.has(r.id)));
+}
+
+// ───────── Canlı güncelleme + yedek yoklama ─────────
+let _rtChannel=null,_pollTimer=null,_refetchTimers={};
+function debounceRefetch(key,fn,delay=400){clearTimeout(_refetchTimers[key]);_refetchTimers[key]=setTimeout(async()=>{try{await fn();}catch(e){}scheduleRender();},delay);}
+function startRealtime(){
+  if(!useBackend)return;
+  if(_rtChannel){try{sb.removeChannel(_rtChannel);}catch(e){}}
+  _rtChannel=sb.channel("yerin-live")
+    .on("postgres_changes",{event:"*",schema:"public",table:"venues"},payload=>{
+      if(payload.eventType==="DELETE"){const id=payload.old&&payload.old.id;state.venues=state.venues.filter(v=>v.id!==id);cacheVenues();scheduleRender();return;}
+      if(payload.new&&payload.new.id){upsertVenueFromRow(payload.new);cacheVenues();scheduleRender();}
+    })
+    .on("postgres_changes",{event:"*",schema:"public",table:"categories"},()=>debounceRefetch("pub",fetchPublicData))
+    .on("postgres_changes",{event:"*",schema:"public",table:"area_options"},()=>debounceRefetch("pub",fetchPublicData))
+    .on("postgres_changes",{event:"*",schema:"public",table:"bookings"},()=>debounceRefetch("bk",fetchManagedBookings))
+    .subscribe();
+}
+function startPolling(){
+  if(_pollTimer)clearInterval(_pollTimer);
+  _pollTimer=setInterval(async()=>{
+    if(document.hidden||!useBackend)return;
+    try{
+      if(state.isAdminLogged||state.loggedBizId)await fetchManagedBookings();
+      if(getMyBookingRefs().length>0)await fetchMyBookings();
+    }catch(e){}
+    if(!isUserTyping())scheduleRender();
+  },30000);
+}
+function isUserTyping(){const el=document.activeElement;return!!(el&&(el.tagName==="INPUT"||el.tagName==="TEXTAREA"||el.tagName==="SELECT")&&document.getElementById("modal-root").contains(el));}
+
+// ───────── Oturum / roller ─────────
+function getSavedStaffSession(){const s=safeJsonParse(sessionStorage.getItem(STORAGE_KEY_STAFF_SESSION),null);return s&&s.token&&s.venueId?s:null;}
+function getStaffToken(){const s=getSavedStaffSession();if(!s)return"";if(s.expiresAt&&Date.parse(s.expiresAt)<=Date.now())return"";return s.token;}
 function clearStaffSession(){
   try{sessionStorage.removeItem(STORAGE_KEY_STAFF_SESSION);}catch(e){}
-  if(state.loggedBizRole==="staff"){state.loggedBizId=null;state.loggedBizRole="owner";}
+  if(state.loggedBizRole==="staff"){state.loggedBizId=null;state.loggedBizRole="owner";state.managedBookings=[];}
 }
-function restoreOrValidateStaffSession(){
-  if(state.isAdminLogged||(state.currentUser&&!state.currentUser.isAnonymous))return;
+async function restoreOrValidateStaffSession(){
   const saved=getSavedStaffSession();
-  if(!saved||!saved.venueId||!saved.pin)return;
-  const v=state.venues.find(x=>x.id===saved.venueId);
-  if(!v)return;
-  const validPin=String(v.staffPin||"").trim();
-  if(v.active===false||validPin.length!==4||validPin!==String(saved.pin)){
+  if(!saved||!useBackend)return false;
+  const{data,error}=await sb.rpc("staff_session_venue");
+  if(error||!data||data!==saved.venueId){
     clearStaffSession();
-    state.managedBookings=[];
-    if(unsubManagedBookings){unsubManagedBookings();unsubManagedBookings=null;}
-    showToast("Personel PIN yetkisi sonlandırıldı.");
-    return;
+    showToast("Personel oturumu sona erdi. Lütfen tekrar giriş yapın.");
+    return false;
   }
-  if(state.loggedBizId!==v.id||state.loggedBizRole!=="staff"){
-    state.loggedBizId=v.id;
-    state.loggedBizRole="staff";
-    state.bizTab=(v.boardEnabled!==false)?"board":"requests";
-    subscribeBusinessBookings(v.id);
+  const v=state.venues.find(x=>x.id===data);
+  if(state.loggedBizId!==data||state.loggedBizRole!=="staff"){
+    state.loggedBizId=data;state.loggedBizRole="staff";
+    state.bizTab=(v&&v.boardEnabled===false)?"requests":"board";
   }
+  await fetchManagedBookings();
+  return true;
 }
 
-async function resolveUserRole(user){
+let _roleResolveSeq=0,_lastRolePromise=Promise.resolve();
+function resolveUserRole(){_lastRolePromise=_resolveUserRoleImpl();return _lastRolePromise;}
+// Aynı anda başlatılan rol çözümlemelerinin en sonuncusu bitene kadar bekler
+async function waitForRoleResolution(){let p;do{p=_lastRolePromise;try{await p;}catch(e){}}while(p!==_lastRolePromise);}
+async function _resolveUserRoleImpl(){
+  const seq=++_roleResolveSeq;
+  const user=state.currentUser;
   if(!user){
     state.isAdminLogged=false;
-    const savedStaff=getSavedStaffSession();
-    if(savedStaff&&savedStaff.venueId){
-      restoreOrValidateStaffSession();
-      render();
-      return;
-    }
-    state.loggedBizId=null;state.loggedBizRole="owner";state.managedBookings=[];
-    if(unsubManagedBookings){unsubManagedBookings();unsubManagedBookings=null;}
-    render();return;
-  }
-  if(user.isAnonymous){
-    restoreOrValidateStaffSession();
-    render();return;
+    if(state.loggedBizRole!=="staff"){state.loggedBizId=null;state.loggedBizRole="owner";state.managedBookings=[];}
+    if(getSavedStaffSession())await restoreOrValidateStaffSession();
+    if(seq===_roleResolveSeq)render();
+    return;
   }
   clearStaffSession();
-  const email=(user.email||"").toLowerCase().trim();
-  if(email===_0xAdm.toLowerCase()){
+  const{data:adminRow}=await sb.from("app_admins").select("user_id").eq("user_id",user.id).maybeSingle();
+  if(seq!==_roleResolveSeq)return;
+  if(adminRow){
     state.isAdminLogged=true;state.loggedBizId=null;state.loggedBizRole="owner";
-    if(useFirestore&&db){
-      try{
-        const catSnap=await db.collection("categories").limit(1).get();
-        if(catSnap.empty){for(const c of state.categories)await db.collection("categories").doc(c.id).set(c);}
-        const areaDoc=await db.collection("settings").doc("areaOptions").get();
-        if(!areaDoc.exists){await db.collection("settings").doc("areaOptions").set({list:state.areaOptions});}
-      }catch(e){}
-    }
-    subscribeAdminBookings();render();return;
+    await Promise.all([fetchPrivateData(null),fetchManagedBookings()]);
+    if(seq===_roleResolveSeq)render();
+    return;
   }
   state.isAdminLogged=false;
-  let matchedVenue=state.venues.find(v=>(v.ownerEmail||"").toLowerCase().trim()===email);
-  if(!matchedVenue&&useFirestore&&db){try{const qSnap=await db.collection("venues").where("ownerEmail","==",email).limit(1).get();if(!qSnap.empty){const doc=qSnap.docs[0];matchedVenue={id:doc.id,...doc.data()};}}catch(err){}}
-  if(matchedVenue){state.loggedBizId=matchedVenue.id;state.loggedBizRole="owner";subscribeBusinessBookings(matchedVenue.id);}else{state.loggedBizId=null;state.loggedBizRole="owner";}
-  render();
+  const{data:priv}=await sb.from("venue_private").select("*").eq("owner_id",user.id).limit(1).maybeSingle();
+  if(seq!==_roleResolveSeq)return;
+  if(priv){
+    if(!state.venues.find(v=>v.id===priv.venue_id))await fetchVenueById(priv.venue_id);
+    serverPrivRows[priv.venue_id]=cloneRow(priv);
+    mergePrivIntoVenue(state.venues.find(v=>v.id===priv.venue_id),priv);
+    state.loggedBizId=priv.venue_id;state.loggedBizRole="owner";
+    await fetchManagedBookings();
+  }else{
+    state.loggedBizId=null;state.loggedBizRole="owner";state.managedBookings=[];
+  }
+  if(seq===_roleResolveSeq)render();
 }
 
-if(auth){auth.onAuthStateChanged(user=>{state.currentUser=user;resolveUserRole(user);});}
-
-function loadInitialData(){
+async function loadInitialData(){
   const savedCats=safeJsonParse(localStorage.getItem(STORAGE_KEY_CATS),null);
   state.categories=Array.isArray(savedCats)&&savedCats.length>0?savedCats:JSON.parse(JSON.stringify(DEFAULT_CATEGORIES));
   const savedAreas=safeJsonParse(localStorage.getItem(STORAGE_KEY_AREAS),null);
   state.areaOptions=Array.isArray(savedAreas)?savedAreas:[...DEFAULT_AREAS];
   const savedVenues=safeJsonParse(localStorage.getItem(STORAGE_KEY_VENUES),null);
   state.venues=Array.isArray(savedVenues)?savedVenues:[];
-  if(useFirestore&&db){
-    unsubCats=db.collection("categories").onSnapshot(snap=>{
-      if(!snap.empty){
-        state.categories=snap.docs.map(d=>({id:d.id,...d.data()}));
-        localStorage.setItem(STORAGE_KEY_CATS,JSON.stringify(state.categories));
-        render();
-      }
-    });
-    unsubAreas=db.collection("settings").doc("areaOptions").onSnapshot(doc=>{
-      if(doc.exists&&Array.isArray(doc.data().list)){
-        state.areaOptions=doc.data().list;
-        localStorage.setItem(STORAGE_KEY_AREAS,JSON.stringify(state.areaOptions));
-        render();
-      }
-    });
-    unsubVenues=db.collection("venues").onSnapshot(snap=>{
-      state.venues=snap.docs.map(d=>({id:d.id,...d.data()}));
-      try{localStorage.setItem(STORAGE_KEY_VENUES,JSON.stringify(state.venues));}catch(e){}
-      if(state.currentUser&&!state.currentUser.isAnonymous&&!state.isAdminLogged&&!state.loggedBizId)resolveUserRole(state.currentUser);
-      else{restoreOrValidateStaffSession();render();}
-    });
-    syncMyOwnBookingsFromFirestore();
-  }
-}
-
-// "slotQuotas.<anahtar>" gibi noktalı yol yerine FieldPath kullanır; anahtarda "." veya "/" (örn. "1. Birim / Uzman") olsa bile güvenlidir
-function updateVenueMapField(venueId,mapName,key,value){
-  if(!useFirestore||!db||!venueId)return;
+  render();
+  if(!useBackend){showToast("Sunucuya bağlanılamadı. Sayfayı yenileyin.");return;}
+  try{await fetchPublicData();}catch(e){}
+  render();
+  try{await fetchMyBookings();}catch(e){}
   try{
-    db.collection("venues").doc(venueId).update(new firebase.firestore.FieldPath(mapName,String(key)),value).catch(()=>{});
-  }catch(e){}
+    const{data}=await sb.auth.getSession();
+    state.currentUser=data&&data.session?data.session.user:null;
+  }catch(e){state.currentUser=null;}
+  await resolveUserRole();
+  sb.auth.onAuthStateChange((event,session)=>{
+    if(event==="INITIAL_SESSION"||event==="TOKEN_REFRESHED")return;
+    const newUser=session?session.user:null;
+    const changed=(newUser&&newUser.id)!==(state.currentUser&&state.currentUser.id);
+    state.currentUser=newUser;
+    if(changed)setTimeout(()=>resolveUserRole(),0);
+  });
+  startRealtime();
+  startPolling();
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden)debounceRefetch("wake",async()=>{await fetchPublicData();await fetchManagedBookings();await fetchMyBookings();},200);});
 }
 
-function saveAreaOptionsList(list){
-  state.areaOptions=[...new Set(list.map(x=>x.trim()).filter(Boolean))];
-  localStorage.setItem(STORAGE_KEY_AREAS,JSON.stringify(state.areaOptions));
-  if(useFirestore&&db)db.collection("settings").doc("areaOptions").set({list:state.areaOptions}).catch(()=>{});
-}
+// ───────── Yazma ─────────
+function reportWriteError(err){console.error(err);showToast(serverErrorMessage(err));}
 
-function saveSingleCategory(cat){
+async function saveAreaOptionsList(list){
+  const next=[...new Set(list.map(x=>String(x).trim()).filter(Boolean))];
+  const removed=state.areaOptions.filter(a=>!next.includes(a)),added=next.filter(a=>!state.areaOptions.includes(a));
+  state.areaOptions=next;
+  try{localStorage.setItem(STORAGE_KEY_AREAS,JSON.stringify(next));}catch(e){}
+  if(!useBackend)return;
+  if(added.length){const{error}=await sb.from("area_options").upsert(added.map(name=>({name,sort_order:next.indexOf(name)+1})));if(error)reportWriteError(error);}
+  if(removed.length){const{error}=await sb.from("area_options").delete().in("name",removed);if(error)reportWriteError(error);}
+}
+async function saveSingleCategory(cat){
   const idx=state.categories.findIndex(c=>c.id===cat.id);
   if(idx>=0)state.categories[idx]=cat;else state.categories.push(cat);
-  localStorage.setItem(STORAGE_KEY_CATS,JSON.stringify(state.categories));
-  if(useFirestore&&db)db.collection("categories").doc(cat.id).set(cat).catch(()=>{});
+  if(!useBackend)return;
+  const{error}=await sb.from("categories").upsert({id:cat.id,icon:cat.icon||"📌",name:cat.name,name_en:cat.nameEn||cat.name,name_ru:cat.nameRu||cat.name,name_de:cat.nameDe||cat.name,flow_type:cat.flowType||"nail",sort_order:state.categories.length});
+  if(error)reportWriteError(error);
 }
-function deleteSingleCategory(catId){
+async function deleteSingleCategory(catId){
   state.categories=state.categories.filter(c=>c.id!==catId);
-  localStorage.setItem(STORAGE_KEY_CATS,JSON.stringify(state.categories));
-  if(useFirestore&&db)db.collection("categories").doc(catId).delete().catch(()=>{});
+  if(!useBackend)return;
+  const{error}=await sb.from("categories").delete().eq("id",catId);
+  if(error)reportWriteError(error);
 }
-
-function syncMyOwnBookingsFromFirestore(){if(!useFirestore||!db)return;getMyBookingIds().forEach(id=>{if(unsubMyBookingDocs[id])return;unsubMyBookingDocs[id]=db.collection("bookings").doc(id).onSnapshot(doc=>{if(doc.exists){const data={id:doc.id,...doc.data()},idx=state.myBookings.findIndex(b=>b.id===id);if(idx>=0)state.myBookings[idx]=data;else state.myBookings.unshift(data);render();}else{state.myBookings=state.myBookings.filter(b=>b.id!==id);saveMyBookingIds(getMyBookingIds().filter(x=>x!==id));render();}});});}
-
-function subscribeBusinessBookings(venueId){if(!useFirestore||!db)return;if(unsubManagedBookings)unsubManagedBookings();unsubManagedBookings=db.collection("bookings").where("venueId","==",venueId).onSnapshot(snap=>{state.managedBookings=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.createdAt||"").localeCompare(a.createdAt||""));render();});}
 
 function doesBookingBelongToVenue(b,v){
   if(!b||!v)return false;
-  if(b.venueId===v.id)return true;
-  if(b.venueName&&v.name&&b.venueName.trim().toLowerCase()===v.name.trim().toLowerCase())return true;
-  return false;
+  return b.venueId===v.id;
 }
 
-function subscribeAdminBookings(){
-  if(!useFirestore||!db)return;
-  if(unsubManagedBookings)unsubManagedBookings();
-  unsubManagedBookings=db.collection("bookings").onSnapshot(snap=>{
-    state.managedBookings=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.createdAt||"").localeCompare(a.createdAt||""));
-    render();
-  },err=>{
-    db.collection("bookings").get().then(s=>{
-      state.managedBookings=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.createdAt||"").localeCompare(a.createdAt||""));
-      render();
-    }).catch(()=>{});
-  });
+// Değişen sütunları gönderir; sayaçlar gönderilmez (sunucu yönetir)
+const _venueSaveChain={};
+function saveSingleVenue(venue){
+  const idx=state.venues.findIndex(v=>v.id===venue.id);
+  if(idx>=0)state.venues[idx]=venue;else state.venues.push(venue);
+  if(!useBackend)return Promise.resolve();
+  const run=async()=>{
+    const pubPatch=diffRow(venueToRow(venue),serverVenueRows[venue.id],VENUE_SERVER_ONLY);
+    if(Object.keys(pubPatch).length>0){
+      const{data,error}=await sb.from("venues").update(pubPatch).eq("id",venue.id).select().maybeSingle();
+      if(error){reportWriteError(error);await fetchVenueById(venue.id);scheduleRender();return;}
+      if(data)serverVenueRows[venue.id]=cloneRow(data);
+    }
+    if(venue._privLoaded){
+      const privRow={guest_notes:venue.guestNotes||{},accounting:venue.accounting||{ledger:[],cari:[],staff:[]}};
+      const privPatch=diffRow(privRow,serverPrivRows[venue.id]);
+      if(Object.keys(privPatch).length>0){
+        const{data,error}=await sb.from("venue_private").update(privPatch).eq("venue_id",venue.id).select().maybeSingle();
+        if(error){reportWriteError(error);return;}
+        if(data)serverPrivRows[venue.id]=cloneRow(data);
+      }
+    }
+  };
+  _venueSaveChain[venue.id]=(_venueSaveChain[venue.id]||Promise.resolve()).then(run,run);
+  return _venueSaveChain[venue.id];
 }
 
-function saveSingleVenue(venue){const idx=state.venues.findIndex(v=>v.id===venue.id);if(idx>=0)state.venues[idx]=venue;else state.venues.push(venue);try{localStorage.setItem(STORAGE_KEY_VENUES,JSON.stringify(state.venues));}catch(e){}if(useFirestore&&db)db.collection("venues").doc(venue.id).set(venue).catch(()=>{showToast(state.lang==="tr"?"Kayıt hatası: Görsel çok büyük veya yetki yok.":"Save error.");});}
-function saveSingleBooking(booking){const mIdx=state.myBookings.findIndex(b=>b.id===booking.id);if(mIdx>=0)state.myBookings[mIdx]=booking;const pIdx=state.managedBookings.findIndex(b=>b.id===booking.id);if(pIdx>=0)state.managedBookings[pIdx]=booking;if(useFirestore&&db){try{db.collection("bookings").doc(booking.id).set(booking).catch(()=>{showToast(state.lang==="tr"?"Rezervasyon kaydedilemedi, bağlantınızı kontrol edin.":"Booking could not be saved.");});}catch(e){}}}
-function deleteBookingById(id){state.myBookings=state.myBookings.filter(b=>b.id!==id);state.managedBookings=state.managedBookings.filter(b=>b.id!==id);saveMyBookingIds(getMyBookingIds().filter(x=>x!==id));if(unsubMyBookingDocs[id]){unsubMyBookingDocs[id]();delete unsubMyBookingDocs[id];}if(useFirestore&&db&&state.currentUser)db.collection("bookings").doc(id).delete().catch(()=>{});}
+const _bookingSaveChain={};
+function saveSingleBooking(booking){
+  const mIdx=state.myBookings.findIndex(b=>b.id===booking.id);if(mIdx>=0)state.myBookings[mIdx]=booking;
+  const pIdx=state.managedBookings.findIndex(b=>b.id===booking.id);if(pIdx>=0)state.managedBookings[pIdx]=booking;
+  if(!useBackend)return Promise.resolve();
+  const run=async()=>{
+    const prev=serverBookingRows[booking.id];
+    if(!prev){
+      // yeni kayıt (kapı müşterisi / test)
+      const row=bookingToRow(booking);
+      const{data,error}=await sb.from("bookings").insert(row).select().maybeSingle();
+      if(error){reportWriteError(error);state.managedBookings=state.managedBookings.filter(b=>b.id!==booking.id);scheduleRender();return;}
+      if(data){serverBookingRows[data.id]=cloneRow(data);}
+      await fetchVenueById(booking.venueId);scheduleRender();
+      return;
+    }
+    const patch=diffRow(bookingToRow(booking),prev,BOOKING_IMMUTABLE);
+    if(Object.keys(patch).length===0)return;
+    const{data,error}=await sb.from("bookings").update(patch).eq("id",booking.id).select().maybeSingle();
+    if(error){reportWriteError(error);await fetchManagedBookings();scheduleRender();return;}
+    if(data){serverBookingRows[data.id]=cloneRow(data);const i=state.managedBookings.findIndex(b=>b.id===data.id);if(i>=0)state.managedBookings[i]=bookingFromRow(data);}
+    if(["status","date","time","specialist","service_id","adults","children"].some(k=>k in patch)){await fetchVenueById(booking.venueId);}
+    scheduleRender();
+  };
+  _bookingSaveChain[booking.id]=(_bookingSaveChain[booking.id]||Promise.resolve()).then(run,run);
+  return _bookingSaveChain[booking.id];
+}
+async function deleteBookingsByIds(ids){
+  const list=[...new Set(ids)].filter(Boolean);
+  if(list.length===0)return;
+  const venueIds=new Set(state.managedBookings.filter(b=>list.includes(b.id)).map(b=>b.venueId));
+  state.managedBookings=state.managedBookings.filter(b=>!list.includes(b.id));
+  list.forEach(id=>{delete serverBookingRows[id];});
+  if(!useBackend)return;
+  for(let i=0;i<list.length;i+=100){
+    const{error}=await sb.from("bookings").delete().in("id",list.slice(i,i+100));
+    if(error){reportWriteError(error);await fetchManagedBookings();break;}
+  }
+  for(const vid of venueIds)await fetchVenueById(vid);
+  scheduleRender();
+}
+function deleteBookingById(id){return deleteBookingsByIds([id]);}
 
 let _toastTimer=null;
 function showToast(msg){const root=document.getElementById("toast-root");if(!root)return;root.innerHTML=`<div class="toast">${msg}</div>`;if(_toastTimer)clearTimeout(_toastTimer);_toastTimer=setTimeout(()=>{root.innerHTML="";_toastTimer=null;},3000);}
@@ -1006,7 +1162,8 @@ function renderVenueDetail(){
   return`<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">${state.directModeVenueId?`<span style="font-size:12px;color:var(--brand);font-weight:700;">yerin.co Direct</span>`:`<button class="btn-outline btn-sm" onclick="navigateTo('explore')">${t("back")}</button>`}<span style="color:var(--amber);font-weight:700;font-size:14px;">★ ${avgRating} (${v.ratingCount||5})</span></div>${renderPwaInstallBar()}<div class="detail-layout-grid"><div><div class="venue-card" style="cursor:default;"><div class="venue-img-wrap" style="height:240px;"><img class="venue-img" src="${escapeHtml(v.image||'')}" alt="${escapeHtml(v.name)}" /><span class="venue-badge-district">${escapeHtml(locationTag)}</span></div><div class="venue-body"><div class="venue-title" style="font-size:22px;">${escapeHtml(v.name)}</div><div class="venue-desc">${escapeHtml(translateDynamic(v.description))}</div><div style="display:flex;gap:8px;flex-wrap:wrap;">${validMapUrl?`<a href="${escapeHtml(validMapUrl)}" target="_blank" rel="noopener" class="btn-outline btn-sm" style="text-decoration:none;">📍 ${t("googleMapBtn")}</a>`:''}${validRevUrl?`<a href="${escapeHtml(validRevUrl)}" target="_blank" rel="noopener" class="btn-outline btn-sm" style="text-decoration:none;">⭐ ${t("googleReviewsBtn")}</a>`:''}${validWebUrl?`<a href="${escapeHtml(validWebUrl)}" target="_blank" rel="noopener" class="btn-outline btn-sm" style="text-decoration:none;">🌐 ${t("websiteBtn")}</a>`:''}${validIgUrl?`<a href="${escapeHtml(validIgUrl)}" target="_blank" rel="noopener" class="btn-outline btn-sm" style="text-decoration:none;">📸 ${t("instagramBtn")}</a>`:''}</div></div></div>${restaurantMenuHtml}</div><div class="panel-card sticky-booking-box"><div class="form-group"><label class="form-label">${t("selectDate")}</label><input type="date" class="form-control" min="${todayISO()}" value="${bookingDraft.date}" onchange="bookingDraft.date=this.value; bookingDraft.time=''; render();" /></div>${dynamicFieldsHtml}${!isDayClosed?`${customNoteHtml}${ruleBoxHtml}<div class="form-group" style="margin-top:14px;border-top:1px solid var(--border-subtle);padding-top:14px;"><label class="form-label">${t("fullName")}</label><input type="text" class="form-control" value="${escapeHtml(bookingDraft.customerName)}" oninput="bookingDraft.customerName=this.value" placeholder="Selin Yılmaz" /></div><div class="form-group"><label class="form-label">${t("phone")}</label><input type="tel" class="form-control" value="${escapeHtml(bookingDraft.customerPhone)}" oninput="bookingDraft.customerPhone=this.value" placeholder="05XX XXX XX XX" /></div><button class="btn-gold" onclick="submitReservation()">${t("sendRequest")}</button>`:''}</div></div>`;
 }
 
-function submitReservation(){
+async function submitReservation(){
+  if(state.submitting)return;
   const v=state.venues.find(x=>x.id===state.activeVenueId);if(!v)return;
   const flow=getVenueFlowType(v);
   const lastTs=Number(localStorage.getItem(STORAGE_KEY_LAST_SUBMIT)||0);
@@ -1014,29 +1171,19 @@ function submitReservation(){
   if(!bookingDraft.customerName.trim()||bookingDraft.customerName.trim().length<3){showToast(t("fullName"));return;}
   if(!isValidPhone(bookingDraft.customerPhone)){showToast(t("phone"));return;}
   if((flow==="restaurant"||flow==="nail")&&!bookingDraft.time){showToast(t("selectTime"));return;}
-  if(flow==="restaurant"||flow==="nail"){
-    const curQuota=getAvailableSlotQuota(v,bookingDraft.date,bookingDraft.time,bookingDraft.specialist);
-    if(curQuota<=0){showToast(t("closed"));render();return;}
-    const qKey=getSlotQuotaKey(v,bookingDraft.date,bookingDraft.time,bookingDraft.specialist);
-    v.slotQuotas=v.slotQuotas||{};v.slotQuotas[qKey]=curQuota-1;
-    updateVenueMapField(v.id,"slotQuotas",qKey,curQuota-1);
-  }
+  if((flow==="restaurant"||flow==="nail")&&getAvailableSlotQuota(v,bookingDraft.date,bookingDraft.time,bookingDraft.specialist)<=0){showToast(t("closed"));render();return;}
   const selectedItem=(v.menuItems||[]).find(m=>m.id===bookingDraft.serviceId)||(v.menuItems&&v.menuItems[0]),itemName=selectedItem?selectedItem.name:"",itemPrice=selectedItem?selectedItem.price:"",childCount=Number(bookingDraft.children||0),childAges=(bookingDraft.childAges||[]).slice(0,childCount),childSummary=childCount>0?`, ${childCount} Çocuk (Yaş: ${childAges.join(", ")})`:"",langTag=state.lang!=="tr"?` [Dil: ${state.lang.toUpperCase()}]`:"";
   const cleanNote=(bookingDraft.customNote||"").trim();
   const noteSuffix=cleanNote?` • Not: ${cleanNote}`:"";
   if((flow==="beach"||flow==="boat")&&!selectedItem){showToast(flow==="beach"?t("selectPackage"):t("selectTour"));return;}
   if(flow==="beach"){
-    const key=`${bookingDraft.date}|${selectedItem.id}`,soldToday=Number((v.dailySold&&v.dailySold[key])||0);
+    const soldToday=Number((v.dailySold&&v.dailySold[`${bookingDraft.date}|${selectedItem.id}`])||0);
     if(Number(selectedItem.stock??10)-soldToday<=0){showToast(t("soldOut"));return;}
-    v.dailySold=v.dailySold||{};v.dailySold[key]=soldToday+1;
-    if(useFirestore&&db)updateVenueMapField(v.id,"dailySold",key,firebase.firestore.FieldValue.increment(1));
   }
   const totalPassengers=Number(bookingDraft.adults||1)+childCount;
   if(flow==="boat"){
     const bookedOnDate=Number((v.dailyBooked&&v.dailyBooked[bookingDraft.date])||0);
     if((v.capacityTotal||60)-bookedOnDate<totalPassengers){showToast(t("capacityFull"));return;}
-    v.dailyBooked=v.dailyBooked||{};v.dailyBooked[bookingDraft.date]=bookedOnDate+totalPassengers;
-    if(useFirestore&&db)updateVenueMapField(v.id,"dailyBooked",bookingDraft.date,firebase.firestore.FieldValue.increment(totalPassengers));
   }
   const effectiveTransfer=(v.transferEnabled!==false)&&Boolean(bookingDraft.transfer);
   let summaryText="",waMessage="";
@@ -1056,11 +1203,25 @@ function submitReservation(){
     summaryText=`${bookingDraft.date} • ${itemName} • ${bookingDraft.adults} Yetişkin${childSummary}${noteSuffix}${langTag}`;
     waMessage=`Merhaba ${v.name}, yerin.co üzerinden ${bookingDraft.date} tarihindeki ${itemName} için ${bookingDraft.adults} Yetişkin${childSummary} rezervasyonu yapmak istiyorum.${v.transferEnabled!==false?' Transfer: '+transferInfo+'.':''}${noteSuffix} İsim: ${bookingDraft.customerName}${langTag}`;
   }
-  const bookingId="bk_"+Date.now()+"_"+Math.random().toString(36).slice(2,6),passCode="YR-"+Math.floor(100000+Math.random()*900000),newBooking={id:bookingId,passCode,venueId:v.id,venueName:v.name,category:flow,date:bookingDraft.date,time:bookingDraft.time||"12:00",guests:bookingDraft.guests,area:bookingDraft.area,serviceId:selectedItem?selectedItem.id:"",serviceName:itemName,servicePrice:itemPrice,specialist:flow==="nail"?(bookingDraft.specialist||""):"",adults:bookingDraft.adults,children:childCount,childAges,transfer:effectiveTransfer,hotelName:effectiveTransfer?bookingDraft.hotelName:"",customNote:cleanNote,customerName:bookingDraft.customerName.trim(),customerPhone:formatWhatsAppNumber(bookingDraft.customerPhone),customerLang:state.lang,summary:summaryText,status:"pending",checkedIn:false,isWalkIn:false,payStatus:"unpaid",paidAmount:0,totalBillAmount:0,paidDate:"",payMethod:"Nakit",rated:false,rating:0,privateReview:"",createdAt:new Date().toISOString()};
+  const payload={venue_id:v.id,date:bookingDraft.date,time:bookingDraft.time||"",guests:Number(bookingDraft.guests||1),adults:Number(bookingDraft.adults||1),children:childCount,child_ages:childAges,area:bookingDraft.area||"",service_id:selectedItem?selectedItem.id:"",specialist:flow==="nail"?(bookingDraft.specialist||""):"",transfer:effectiveTransfer,hotel_name:effectiveTransfer?(bookingDraft.hotelName||""):"",custom_note:cleanNote,customer_name:bookingDraft.customerName.trim(),customer_phone:formatWhatsAppNumber(bookingDraft.customerPhone),customer_lang:state.lang,summary:summaryText};
+  if(!useBackend){showToast(serverErrorMessage(""));return;}
+  // Açılır pencere engelini aşmak için pencere tıklama anında açılır, adres kayıttan sonra verilir
+  const waWin=window.open("","_blank");
+  state.submitting=true;render();
+  let row=null,err=null;
+  try{const res=await sb.rpc("create_booking",{p:payload});row=res.data;err=res.error;}catch(e){err=e;}
+  state.submitting=false;
+  if(err||!row||!row.id){
+    if(waWin)try{waWin.close();}catch(e){}
+    showToast(serverErrorMessage(err));
+    fetchVenueById(v.id).then(scheduleRender);
+    render();return;
+  }
   localStorage.setItem(STORAGE_KEY_LAST_SUBMIT,String(Date.now()));
-  const myIds=getMyBookingIds();myIds.unshift(bookingId);saveMyBookingIds(myIds);
-  state.myBookings.unshift(newBooking);saveSingleBooking(newBooking);syncMyOwnBookingsFromFirestore();
-  window.open(`https://wa.me/${formatWhatsAppNumber(v.whatsapp)}?text=${encodeURIComponent(waMessage)}`,"_blank");
+  saveMyBookingRefs([{id:row.id,token:row.customer_token},...getMyBookingRefs()]);
+  state.myBookings.unshift(bookingFromRow(row));
+  const waUrl=`https://wa.me/${formatWhatsAppNumber(v.whatsapp)}?text=${encodeURIComponent(waMessage)}`;
+  if(waWin&&!waWin.closed){try{waWin.location.href=waUrl;}catch(e){window.open(waUrl,"_blank");}}else window.open(waUrl,"_blank");
   trackYerinEvent("yerin_reservation_submit",{
     venue_id:v.id,
     venue_name:v.name,
@@ -1069,48 +1230,31 @@ function submitReservation(){
     category:flow,
     date:bookingDraft.date,
     time:bookingDraft.time||"12:00",
-    booking_id:bookingId
+    booking_id:row.id
   });
+  fetchVenueById(v.id).then(scheduleRender);
   showToast("✓");navigateTo("bookings");
 }
 
 function renderBookings(){const statusMap={pending:{label:t("statusPending"),cls:"status-pending"},approved:{label:t("statusApproved"),cls:"status-approved"},rejected:{label:t("statusRejected"),cls:"status-rejected"}},hasPastOrCompleted=state.myBookings.some(b=>b.status==="rejected"||b.rated||isBookingPastOrCompleted(b));return`<div class="section-title"><span>${t("myBookingsTitle")}</span></div>${renderPwaInstallBar()}${hasPastOrCompleted?`<div style="margin-bottom:12px;text-align:right;"><button class="btn-danger btn-sm" style="border-radius:8px;padding:7px 12px;cursor:pointer;" onclick="purgeCustomerPastBookings()">🗑 ${t("clearPastBtn")}</button></div>`:''}${state.myBookings.length===0?`<div class="panel-card" style="text-align:center;color:var(--text-muted);padding:36px 16px;">${t("noBookings")}</div>`:`<div class="cards-grid-responsive">${state.myBookings.map(b=>{const st=statusMap[b.status]||statusMap.pending,canRate=b.status==="approved"&&!b.rated&&isBookingPastOrCompleted(b),isApproved=b.status==="approved",vObj=state.venues.find(x=>x.id===b.venueId),voucherThumb=vObj?(vObj.voucherImage||vObj.image):"";if(isApproved){const qrThumbUrl=`https://api.qrserver.com/v1/create-qr-code/?size=140x140&margin=4&color=0B4F3E&bgcolor=FFFFFF&data=${encodeURIComponent('YERIN:'+(b.passCode||'YR-742915'))}`;return`<div class="yerin-pass-ticket"><div><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;"><span style="font-family:'Fraunces',serif;font-size:15px;font-weight:700;color:#FFFFFF;">“yerin.co” <span style="font-weight:400;font-style:italic;color:#FDE68A;font-size:12px;">| Yerin Hazır</span></span><span style="background:#083329;color:#FDE68A;border:1px solid #D4AF37;padding:3px 10px;border-radius:20px;font-size:10px;font-weight:700;">✓ ${t("statusApproved").toUpperCase()}</span></div>${voucherThumb?`<div style="height:115px;border-radius:10px;overflow:hidden;border:1.5px solid #D4AF37;margin-bottom:12px;"><img src="${escapeHtml(voucherThumb)}" style="width:100%;height:100%;object-fit:cover;" /></div>`:''}<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding-top:4px;"><div style="flex:1;"><div style="font-weight:700;font-size:17px;color:#111827;">${escapeHtml(b.venueName)}</div><div style="font-size:12px;color:#374151;margin-top:3px;">${escapeHtml(translateDynamic(b.summary))}</div></div><div style="background:#FFFFFF;padding:5px;border-radius:10px;border:1.5px solid #D4AF37;text-align:center;flex-shrink:0;"><img src="${qrThumbUrl}" style="width:66px;height:66px;display:block;" alt="QR" /><div style="font-family:monospace;font-size:9px;font-weight:700;color:#0B4F3E;margin-top:2px;">${b.passCode||'YR-742915'}</div></div></div></div><div><div style="margin-top:12px;"><button class="btn-vip" onclick="openPassCardViewerModal('${b.id}')">🎫 ${t("saveToGalleryBtn")}</button></div><div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px;padding-top:10px;border-top:1px dashed rgba(180,145,55,0.45);"><span style="font-size:12px;color:#374151;font-weight:600;">${escapeHtml(b.customerName)}</span><div style="display:flex;gap:8px;align-items:center;">${canRate?`<button class="btn-gold btn-sm" style="width:auto;" onclick="openRatingModal('${b.id}')">★ ${t("rateBtn")}</button>`:''}${b.rated?`<span style="color:var(--amber);font-size:12px;font-weight:700;">★ ${b.rating}/5</span>`:''}${!isBookingPastOrCompleted(b)?`<button class="btn-danger btn-sm" style="border-radius:8px;padding:6px 10px;cursor:pointer;" onclick="cancelCustomerBooking('${b.id}')">${t("cancelBookingBtn")}</button>`:''}${(b.rated||isBookingPastOrCompleted(b))?`<button class="btn-danger btn-sm" style="border-radius:8px;padding:6px 10px;cursor:pointer;" onclick="removeBookingFromDeviceOnly('${b.id}')">✕</button>`:''}</div></div></div></div>`;}return`<div class="panel-card" style="margin-bottom:0;display:flex;flex-direction:column;justify-content:space-between;"><div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px;"><div><div style="font-weight:700;font-size:16px;color:var(--text-main);">${escapeHtml(b.venueName)}</div><div style="font-size:12px;color:var(--text-muted);margin-top:3px;">${escapeHtml(translateDynamic(b.summary))}</div></div><span class="status-badge ${st.cls}">${st.label}</span></div><div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px;padding-top:10px;border-top:1px solid var(--border-subtle);"><span style="font-size:12px;color:var(--text-muted);">${escapeHtml(b.customerName)}</span><div style="display:flex;gap:8px;align-items:center;">${b.status==='pending'?`<button class="btn-danger btn-sm" style="border-radius:8px;padding:6px 10px;cursor:pointer;" onclick="cancelCustomerBooking('${b.id}')">${t("cancelBookingBtn")}</button>`:''}${b.status==='rejected'?`<button class="btn-danger btn-sm" style="border-radius:8px;padding:6px 10px;cursor:pointer;" onclick="removeBookingFromDeviceOnly('${b.id}')">✕</button>`:''}</div></div></div>`;}).join("")}</div>`}`;}
 
-function adjustInventoryForBooking(b,dir){
-  // dir=+1: iptal/red -> kontenjanı geri ver, dir=-1: yeniden onay -> kontenjandan düş
-  if(!b||!b.venueId)return;
-  const v=state.venues.find(x=>x.id===b.venueId);
-  const canInc=useFirestore&&db&&typeof firebase!=="undefined";
-  if((b.category==="restaurant"||b.category==="nail")&&b.date&&b.time){
-    const qKey=b.category==="nail"?`${b.date}|${b.specialist||''}|${b.time}`:`${b.date}|${b.time}`;
-    if(v){
-      const cur=getAvailableSlotQuota(v,b.date,b.time,b.specialist||"");
-      const next=Math.max(0,cur+dir);
-      v.slotQuotas=v.slotQuotas||{};v.slotQuotas[qKey]=next;
-      updateVenueMapField(b.venueId,"slotQuotas",qKey,next);
-    }else if(canInc){
-      updateVenueMapField(b.venueId,"slotQuotas",qKey,firebase.firestore.FieldValue.increment(dir));
-    }
-  }else if(b.category==="beach"&&b.serviceId&&b.date){
-    const key=`${b.date}|${b.serviceId}`;
-    if(v){v.dailySold=v.dailySold||{};v.dailySold[key]=Math.max(0,Number(v.dailySold[key]||0)-dir);}
-    if(canInc)updateVenueMapField(b.venueId,"dailySold",key,firebase.firestore.FieldValue.increment(-dir));
-  }else if(b.category==="boat"&&b.date){
-    const pax=Number(b.adults||1)+Number(b.children||0);
-    if(v){v.dailyBooked=v.dailyBooked||{};v.dailyBooked[b.date]=Math.max(0,Number(v.dailyBooked[b.date]||0)-dir*pax);}
-    if(canInc)updateVenueMapField(b.venueId,"dailyBooked",b.date,firebase.firestore.FieldValue.increment(-dir*pax));
-  }
+async function cancelCustomerBooking(bookingId){
+  const b=state.myBookings.find(x=>x.id===bookingId);if(!b||b.status==="rejected")return;
+  const token=getMyBookingToken(bookingId);
+  const{data,error}=await sb.rpc("cancel_customer_booking",{p_id:bookingId,p_token:token});
+  if(error){showToast(serverErrorMessage(error));return;}
+  b.status="rejected";
+  if(data===false)await fetchMyBookings();
+  fetchVenueById(b.venueId).then(scheduleRender);
+  showToast("✓");render();
 }
-function restoreInventoryOnCancel(b){adjustInventoryForBooking(b,1);}
-function consumeInventoryOnReapprove(b){adjustInventoryForBooking(b,-1);}
-function cancelCustomerBooking(bookingId){const b=state.myBookings.find(x=>x.id===bookingId);if(!b||b.status==="rejected")return;restoreInventoryOnCancel(b);b.status="rejected";saveSingleBooking(b);showToast("✓");render();}
-function removeBookingFromDeviceOnly(id){state.myBookings=state.myBookings.filter(b=>b.id!==id);saveMyBookingIds(getMyBookingIds().filter(x=>x!==id));if(unsubMyBookingDocs[id]){unsubMyBookingDocs[id]();delete unsubMyBookingDocs[id];}render();}
+function removeBookingFromDeviceOnly(id){state.myBookings=state.myBookings.filter(b=>b.id!==id);saveMyBookingRefs(getMyBookingRefs().filter(x=>x.id!==id));render();}
 function purgeCustomerPastBookings(){state.myBookings.filter(b=>b.status==="rejected"||b.rated||isBookingPastOrCompleted(b)).forEach(b=>removeBookingFromDeviceOnly(b.id));showToast(t("savedToast"));render();}
 
 let activeRatingBookingId=null,selectedStars=5;
 function openRatingModal(bookingId){activeRatingBookingId=bookingId;selectedStars=5;renderRatingModal();}
 function renderRatingModal(){const b=state.myBookings.find(x=>x.id===activeRatingBookingId);if(!b)return;document.getElementById("modal-root").innerHTML=`<div class="modal-backdrop" onclick="if(event.target===this) closeModal()"><div class="modal-box"><div style="font-family:'Fraunces',serif;font-size:21px;font-weight:700;color:var(--brand);margin-bottom:4px;">${t("ratePromptTitle")}</div><div style="font-size:13px;color:var(--text-muted);margin-bottom:14px;">${escapeHtml(b.venueName)}</div><div style="display:flex;justify-content:center;gap:8px;margin-bottom:16px;">${[1,2,3,4,5].map(s=>`<button class="star-btn ${s<=selectedStars?'active':''}" onclick="selectedStars=${s}; renderRatingModal();">★</button>`).join("")}</div><div class="form-group"><textarea id="rating-comment-input" rows="3" class="form-control" placeholder="${t("commentPlaceholder")}"></textarea></div><div style="display:flex;gap:8px;"><button class="btn-outline" style="flex:1;" onclick="closeModal()">${t("cancelBookingBtn")}</button><button class="btn-gold" style="flex:2;" onclick="submitRating()">${t("submitRating")}</button></div></div></div>`;}
-function submitRating(){const b=state.myBookings.find(x=>x.id===activeRatingBookingId);if(!b)return;const comment=(document.getElementById("rating-comment-input")?.value||"").trim();if(b.rated){closeModal();return;}b.rated=true;b.rating=selectedStars;b.privateReview=comment;saveSingleBooking(b);if(useFirestore&&db)db.collection("venues").doc(b.venueId).update({ratingSum:firebase.firestore.FieldValue.increment(selectedStars),ratingCount:firebase.firestore.FieldValue.increment(1)}).catch(()=>{});closeModal();showToast(t("savedToast"));render();}
+async function submitRating(){const b=state.myBookings.find(x=>x.id===activeRatingBookingId);if(!b)return;const comment=(document.getElementById("rating-comment-input")?.value||"").trim();if(b.rated){closeModal();return;}const{data,error}=await sb.rpc("rate_customer_booking",{p_id:b.id,p_token:getMyBookingToken(b.id),p_stars:selectedStars,p_review:comment});if(error){showToast(serverErrorMessage(error));return;}if(data===false){await fetchMyBookings();closeModal();showToast(state.lang==="tr"?"Bu rezervasyon puanlanamıyor.":"This booking can't be rated.");render();return;}b.rated=true;b.rating=selectedStars;b.privateReview=comment;fetchVenueById(b.venueId).then(scheduleRender);closeModal();showToast(t("savedToast"));render();}
 function openLegalModal(type){const title=type==="kvkk"?t("kvkkLink"):t("termsLink"),body=type==="kvkk"?"yerin.co üzerinden paylaşılan ad-soyad ve telefon bilgileri yalnızca seçilen işletmeye rezervasyon talebinizin iletilmesi ve onay bildirimi amacıyla işlenir; üçüncü taraflarla pazarlama amacıyla paylaşılmaz.":"yerin.co işletmeler ile misafirler arasında dijital rezervasyon ve müsaitlik takibi sağlayan bir platformdur. Rezervasyon onayı ve mekan içi hizmet sorumluluğu ilgili işletmeye aittir.";document.getElementById("modal-root").innerHTML=`<div class="modal-backdrop" onclick="if(event.target===this) closeModal()"><div class="modal-box"><div style="font-size:17px;font-weight:700;color:var(--brand);margin-bottom:10px;">${title}</div><div style="font-size:13px;color:var(--text-muted);line-height:1.55;margin-bottom:16px;">${body}</div><button class="btn-gold" onclick="closeModal()">OK</button></div></div>`;}
 
 let activeQrStream=null,qrScanTimer=null;
@@ -1242,39 +1386,55 @@ function renderBusinessLoginGate(){
   const isStaffMode=state.loginMode==="staff";
   return`<div class="panel-narrow-wrap"><div class="section-title"><span>${t("bizGateTitle")}</span></div><div class="panel-card"><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--bg-elevated);padding:4px;border-radius:12px;margin-bottom:16px;"><button type="button" style="border:none;border-radius:9px;padding:9px 8px;font-size:12px;font-weight:700;cursor:pointer;background:${!isStaffMode?'#FFFFFF':'transparent'};color:${!isStaffMode?'var(--brand-dark)':'var(--text-muted)'};box-shadow:${!isStaffMode?'0 2px 6px rgba(0,0,0,0.06)':'none'};" onclick="state.loginMode='owner'; render();">🔑 İşletme Sahibi</button><button type="button" style="border:none;border-radius:9px;padding:9px 8px;font-size:12px;font-weight:700;cursor:pointer;background:${isStaffMode?'#FFFFFF':'transparent'};color:${isStaffMode?'var(--brand-dark)':'var(--text-muted)'};box-shadow:${isStaffMode?'0 2px 6px rgba(0,0,0,0.06)':'none'};" onclick="state.loginMode='staff'; render();">👤 Personel Girişi (PIN)</button></div>${!isStaffMode?`<div style="font-size:13px;color:var(--text-muted);margin-bottom:16px;line-height:1.45;">${t("bizGateDesc")}</div>${loggedUnlinked?`<div style="background:#FEF2F2;border:1px solid rgba(220,38,38,0.3);color:var(--danger);padding:10px;border-radius:8px;font-size:12px;margin-bottom:12px;">${t("noVenueLinked")}<div style="margin-top:6px;"><button class="btn-outline btn-sm" onclick="logoutAuth()">${t("logout")}</button></div></div>`:''}<div class="form-group"><label class="form-label">${t("emailLabel")}</label><input type="email" id="auth-email-input" class="form-control" autocomplete="email" /></div><div class="form-group"><label class="form-label">${t("passwordLabel")}</label><input type="password" id="auth-pass-input" class="form-control" autocomplete="current-password" onkeydown="if(event.key==='Enter') loginWithFirebaseAuth();" /></div><button class="btn-gold" id="auth-submit-btn" ${state.authLoading?'disabled':''} onclick="loginWithFirebaseAuth()">${state.authLoading?t("loggingIn"):t("loginBtn")}</button>`:`<div style="font-size:13px;color:var(--text-muted);margin-bottom:14px;line-height:1.45;">İşletme e-postası ve işletme sahibinin tanımladığı <strong>4 haneli Personel PIN</strong> kodu ile giriş yapın.</div><div class="form-group"><label class="form-label">İşletme E-postası</label><input type="email" id="staff-email-input" class="form-control" placeholder="mekan@yerin.co" autocomplete="email" /></div><div class="form-group"><label class="form-label">4 Haneli Personel PIN Kodu</label><input type="password" id="staff-pin-input" inputmode="numeric" maxlength="4" class="form-control" style="letter-spacing:6px;font-size:18px;font-weight:700;text-align:center;" placeholder="••••" onkeydown="if(event.key==='Enter') loginWithStaffPin();" /></div><button class="btn-gold" ${state.authLoading?'disabled':''} onclick="loginWithStaffPin()">${state.authLoading?t("loggingIn"):'👤 Personel Girişi Yap'}</button>`}</div></div>`;
 }
-async function loginWithFirebaseAuth(){const email=(document.getElementById("auth-email-input").value||"").trim().toLowerCase(),pass=document.getElementById("auth-pass-input").value||"";if(!email||!pass||!auth){showToast(t("authFailed"));return;}state.authLoading=true;render();try{const cred=await auth.signInWithEmailAndPassword(email,pass);state.authLoading=false;await resolveUserRole(cred.user);showToast("✓");}catch(err){state.authLoading=false;render();showToast(t("authFailed"));}}
+async function loginWithFirebaseAuth(){
+  const email=(document.getElementById("auth-email-input").value||"").trim().toLowerCase(),pass=document.getElementById("auth-pass-input").value||"";
+  if(!email||!pass||!useBackend){showToast(t("authFailed"));return;}
+  state.authLoading=true;render();
+  try{
+    clearStaffSession();
+    const{data,error}=await sb.auth.signInWithPassword({email,password:pass});
+    if(error||!data||!data.user)throw error||new Error("auth");
+    state.currentUser=data.user;
+    await resolveUserRole();
+    await waitForRoleResolution();
+    state.authLoading=false;
+    if(!state.isAdminLogged&&!state.loggedBizId)showToast(state.lang==="tr"?"Bu hesaba bağlı bir işletme bulunamadı.":"No business is linked to this account.");
+    else showToast("✓");
+    render();
+  }catch(err){state.authLoading=false;render();showToast(t("authFailed"));}
+}
 async function loginWithStaffPin(){
   const email=(document.getElementById("staff-email-input")?.value||"").trim().toLowerCase();
   const pin=(document.getElementById("staff-pin-input")?.value||"").replace(/\D/g,"").trim();
   if(!email||pin.length!==4){showToast("İşletme e-postası ve 4 haneli PIN girin.");return;}
+  if(!useBackend){showToast(serverErrorMessage(""));return;}
   state.authLoading=true;render();
-  let matched=state.venues.find(v=>(v.ownerEmail||"").toLowerCase().trim()===email);
-  if(!matched&&useFirestore&&db){
-    try{
-      const qSnap=await db.collection("venues").where("ownerEmail","==",email).limit(1).get();
-      if(!qSnap.empty){const doc=qSnap.docs[0];matched={id:doc.id,...doc.data()};}
-    }catch(e){}
-  }
-  state.authLoading=false;
-  if(!matched){render();showToast("Bu e-postaya ait işletme bulunamadı.");return;}
-  if(matched.active===false){render();showToast("Bu işletme hesabı şu an askıda.");return;}
-  const savedPin=String(matched.staffPin||"").trim();
-  if(savedPin.length!==4){render();showToast("Bu işletme için personel PIN girişi aktif değil.");return;}
-  if(savedPin!==pin){render();showToast("Personel PIN kodu hatalı.");return;}
-
-  state.isAdminLogged=false;
-  state.loggedBizId=matched.id;
-  state.loggedBizRole="staff";
-  state.bizTab=(matched.boardEnabled!==false)?"board":"requests";
-  try{sessionStorage.setItem(STORAGE_KEY_STAFF_SESSION,JSON.stringify({venueId:matched.id,pin}));}catch(e){}
-  if(auth&&!auth.currentUser&&typeof auth.signInAnonymously==="function"){
-    try{await auth.signInAnonymously();}catch(e){}
-  }
-  subscribeBusinessBookings(matched.id);
-  showToast("✓ Personel girişi yapıldı");
+  try{
+    if(state.currentUser){await sb.auth.signOut();state.currentUser=null;}
+    clearStaffSession();
+    const{data,error}=await sb.rpc("staff_login",{p_email:email,p_pin:pin});
+    if(error||!data||!data.token)throw error||new Error("invalid_credentials");
+    try{sessionStorage.setItem(STORAGE_KEY_STAFF_SESSION,JSON.stringify({token:data.token,venueId:data.venue_id,expiresAt:data.expires_at}));}catch(e){}
+    state.isAdminLogged=false;
+    if(!state.venues.find(v=>v.id===data.venue_id))await fetchVenueById(data.venue_id);
+    const v=state.venues.find(x=>x.id===data.venue_id);
+    state.loggedBizId=data.venue_id;
+    state.loggedBizRole="staff";
+    state.bizTab=(v&&v.boardEnabled===false)?"requests":"board";
+    await fetchManagedBookings();
+    state.authLoading=false;
+    showToast("✓ Personel girişi yapıldı");
+    render();
+  }catch(err){state.authLoading=false;render();showToast(serverErrorMessage(err));}
+}
+async function logoutAuth(){
+  const tok=getStaffToken();
+  if(tok&&useBackend){try{await sb.rpc("staff_logout",{p_token:tok});}catch(e){}}
+  clearStaffSession();
+  if(useBackend&&state.currentUser){try{await sb.auth.signOut();}catch(e){}}
+  state.currentUser=null;state.isAdminLogged=false;state.loggedBizId=null;state.loggedBizRole="owner";state.managedBookings=[];
   render();
 }
-function logoutAuth(){clearStaffSession();if(auth)auth.signOut();state.isAdminLogged=false;state.loggedBizId=null;state.loggedBizRole="owner";state.managedBookings=[];if(unsubManagedBookings){unsubManagedBookings();unsubManagedBookings=null;}render();}
 
 let panelSelectedDate=todayISO(),panelSelectedSpecialist="",boardSelectedDate=todayISO();
 function extractNumericPrice(priceStr){const match=String(priceStr||"").replace(/\./g,"").match(/\d+/);return match?Number(match[0]):0;}
@@ -1349,25 +1509,7 @@ function submitWalkInBooking(venueId){
   const srvName=srvObj?srvObj.name:"Standart";
   const srvPrice=srvObj?srvObj.price:"";
 
-  if(flow==="restaurant"||flow==="nail"){
-    const curQuota=getAvailableSlotQuota(v,boardSelectedDate,timeVal,specVal);
-    if(curQuota>0){
-      const qKey=getSlotQuotaKey(v,boardSelectedDate,timeVal,specVal);
-      v.slotQuotas=v.slotQuotas||{};
-      v.slotQuotas[qKey]=curQuota-1;
-      updateVenueMapField(v.id,"slotQuotas",qKey,curQuota-1);
-    }
-  }else if(flow==="beach"&&srvId){
-    const key=`${boardSelectedDate}|${srvId}`;
-    v.dailySold=v.dailySold||{};
-    v.dailySold[key]=Number(v.dailySold[key]||0)+1;
-    if(useFirestore&&db)updateVenueMapField(v.id,"dailySold",key,firebase.firestore.FieldValue.increment(1));
-  }else if(flow==="boat"){
-    const pax=guestsVal+childrenVal;
-    v.dailyBooked=v.dailyBooked||{};
-    v.dailyBooked[boardSelectedDate]=Number(v.dailyBooked[boardSelectedDate]||0)+pax;
-    if(useFirestore&&db)updateVenueMapField(v.id,"dailyBooked",boardSelectedDate,firebase.firestore.FieldValue.increment(pax));
-  }
+  // Kontenjan düşümü sunucudaki tetikleyici tarafından yapılır
 
   const childPart=childrenVal>0?`, ${childrenVal} Çocuk`:"";
   const notePart=note?` • Not: ${note}`:"";
@@ -1886,6 +2028,7 @@ function selectVoucherImageFromExisting(venueId,imgSrc){const v=state.venues.fin
 function saveGuestCrmNote(venueId,phoneDigits,noteText){
   const v=state.venues.find(x=>x.id===venueId);
   if(!v||!phoneDigits)return;
+  if(!v._privLoaded){showToast("Misafir notlarını yalnızca işletme sahibi kaydedebilir.");return;}
   v.guestNotes=v.guestNotes||{};
   const trimmed=(noteText||"").trim();
   if(trimmed)v.guestNotes[phoneDigits]=trimmed;
@@ -1971,18 +2114,13 @@ function deleteReviewFromBooking(bookingId){
   b.rated=false;
   b.rating=0;
   b.privateReview="";
-  saveSingleBooking(b);
-  if(oldStars>0&&useFirestore&&db){
-    db.collection("venues").doc(vId).update({
-      ratingSum:firebase.firestore.FieldValue.increment(-oldStars),
-      ratingCount:firebase.firestore.FieldValue.increment(-1)
-    }).catch(()=>{});
-  }
+  // İşletme puan ortalaması sunucu tetikleyicisiyle güncellenir
+  saveSingleBooking(b).then(()=>{if(oldStars>0)fetchVenueById(vId).then(scheduleRender);});
   showToast("Yorum silindi");
   render();
 }
 
-function renderBusinessPanel(){const v=state.venues.find(x=>x.id===state.loggedBizId);if(!v)return renderBusinessLoginGate();const flow=getVenueFlowType(v);if(flow==="nail"&&!panelSelectedSpecialist)panelSelectedSpecialist=(v.specialists&&v.specialists[0])||"";const myBookings=state.managedBookings.filter(b=>b.venueId===v.id),myReviews=myBookings.filter(b=>b.rated);const isBoardAllowed=(v.boardEnabled!==false),isAccAllowed=(v.accountingEnabled!==false),isStaff=(state.loggedBizRole==="staff"),canSeeBoard=isBoardAllowed,canSeeSchedule=!isStaff,canSeeMenu=!isStaff,canSeeStats=isAccAllowed&&!isStaff,canSeeDriver=!isStaff&&(flow==='boat'&&v.transferEnabled!==false),canSeeReviews=!isStaff,canSeeSettings=!isStaff,allowedTabs=["requests"];if(canSeeBoard)allowedTabs.push("board");if(canSeeSchedule)allowedTabs.push("schedule");if(canSeeMenu)allowedTabs.push("menu");if(canSeeStats)allowedTabs.push("stats");if(canSeeDriver)allowedTabs.push("driver");if(canSeeReviews)allowedTabs.push("reviews");if(canSeeSettings)allowedTabs.push("settings");if(!allowedTabs.includes(state.bizTab))state.bizTab=(canSeeBoard&&isStaff)?"board":"requests";let tabContent="";if(state.bizTab==="board"){tabContent=renderBusinessBoardTab(v,myBookings);}else if(state.bizTab==="requests"){const visitCounts={};myBookings.forEach(item=>{if(item.status!=="rejected"&&item.customerPhone){visitCounts[item.customerPhone]=(visitCounts[item.customerPhone]||0)+1;}});tabContent=`<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;"><span style="font-size:13px;color:var(--text-muted);">${myBookings.length} Kayıt</span>${(myBookings.length>0&&!isStaff)?`<button class="btn-danger btn-sm" style="border-radius:8px;padding:6px 10px;cursor:pointer;" onclick="purgeVenuePastBookings('${v.id}')">🗑 ${t("deletePast")}</button>`:''}</div>${myBookings.length===0?`<div class="panel-card" style="text-align:center;color:var(--text-muted);">${t("noBookings")}</div>`:`<div class="cards-grid-responsive">${myBookings.map(b=>{const phoneKey=b.customerPhone||"",visits=visitCounts[phoneKey]||1,crmNote=(v.guestNotes&&v.guestNotes[phoneKey])||"";const waConfirmText=`Merhaba ${b.customerName}, ${v.name} için ${b.summary} detayındaki rezervasyonunuz ONAYLANMIŞTIR. Rezervasyon Kodunuz: ${b.passCode||''}. Sizi ağırlamaktan mutluluk duyarız.`,waClientUrl=`https://wa.me/${formatWhatsAppNumber(b.customerPhone)}?text=${encodeURIComponent(waConfirmText)}`;const waRemindText=`Merhaba ${b.customerName}, ${v.name} işletmemizdeki ${b.date} saat ${b.time} rezervasyonunuzu hatırlatmak isteriz. Değişiklik olursa lütfen bize bilgi veriniz. Görüşmek üzere!`,waRemindUrl=`https://wa.me/${formatWhatsAppNumber(b.customerPhone)}?text=${encodeURIComponent(waRemindText)}`;return`<div class="panel-card" style="margin-bottom:0;display:flex;flex-direction:column;justify-content:space-between;"><div><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;"><div><strong>${escapeHtml(b.customerName)}</strong>${visits>1?`<span class="crm-badge">🔄 ${visits}. Ziyaret</span>`:''}</div><span class="status-badge ${b.status==='approved'?'status-approved':b.status==='rejected'?'status-rejected':'status-pending'}">${b.status==='approved'?t("statusApproved"):b.status==='rejected'?t("statusRejected"):t("statusPending")}</span></div><div style="font-size:11px;font-family:monospace;color:var(--brand);font-weight:700;margin-bottom:4px;">Kod: ${escapeHtml(b.passCode||'-')}${b.customerPhone?' • Tel: +'+escapeHtml(b.customerPhone):''}</div><div style="font-size:12px;color:var(--text-muted);margin-bottom:8px;">${escapeHtml(b.summary)}</div>${phoneKey?`<div class="crm-note-box"><span style="font-size:12px;">📝</span><input type="text" style="border:none;background:transparent;font-size:12px;color:var(--text-main);width:100%;outline:none;" placeholder="Misafir CRM notu ekle (Örn: Cam kenarı sever)..." value="${escapeHtml(crmNote)}" onchange="saveGuestCrmNote('${jsAttr(v.id)}', '${jsAttr(phoneKey)}', this.value)" /></div>`:''}</div><div style="display:flex;gap:6px;flex-wrap:wrap;">${b.status!=="approved"?`<button class="btn-success btn-sm" style="border-radius:8px;padding:7px 10px;cursor:pointer;flex:1;" onclick="updateBookingStatus('${b.id}', 'approved')">✓ ${t("approve")}</button>`:''}${b.status!=="rejected"?`<button class="btn-danger btn-sm" style="border-radius:8px;padding:7px 10px;cursor:pointer;flex:1;" onclick="updateBookingStatus('${b.id}', 'rejected')">✕ ${t("reject")}</button>`:''}${b.status==="approved"&&b.customerPhone?`<a href="${waClientUrl}" target="_blank" class="btn-gold btn-sm" style="text-decoration:none;flex:1;">💬 Onay At</a><a href="${waRemindUrl}" target="_blank" class="btn-amber btn-sm" style="text-decoration:none;flex:1;display:inline-flex;align-items:center;justify-content:center;">⏰ ${t("waRemindBtn")}</a>`:''}${canSeeStats?`<button type="button" class="${b.payStatus==='paid'?'btn-success':(b.payStatus==='deposit'?'btn-amber':'btn-outline')} btn-sm" onclick="openBookingPaymentModal('${b.id}')">💵 ${b.payStatus==='paid'?b.paidAmount+' TL':(b.payStatus==='deposit'?'Kapora':'Tahsilat')}</button>`:''}${!isStaff?`<button class="btn-outline btn-sm" onclick="bizDeleteSingleBooking('${b.id}')">🗑</button>`:''}</div></div>`;}).join("")}</div>`}`;}else if(state.bizTab==="schedule"){const isDayClosed=(v.closedDates||[]).includes(panelSelectedDate);let slotHtml="";if(flow==="restaurant"||flow==="nail"){const defQuota=v.defaultSlotQuota!==undefined?v.defaultSlotQuota:(flow==="nail"?1:5);slotHtml=`<div class="form-group" style="background:var(--bg-elevated);padding:10px;border-radius:10px;"><label class="form-label">Genel Varsayılan Saat Kontenjanı (Tüm Günler İçin)</label><input type="number" min="0" max="100" class="form-control" value="${defQuota}" onchange="updateDefaultSlotQuota('${v.id}', this.value)" /></div>${flow==="nail"?`<div class="form-group"><label class="form-label">Uzman / Saha / Birim Seçin (Virgülle düzenleyebilirsiniz)</label><input type="text" class="form-control" style="margin-bottom:8px;" value="${escapeHtml((v.specialists||[]).join(', '))}" onchange="updateVenueSpecialists('${v.id}', this.value)" /><div class="slot-grid">${(v.specialists||[]).map(sp=>`<div class="choice-chip ${panelSelectedSpecialist===sp?'selected':''}" onclick="panelSelectedSpecialist='${jsAttr(sp)}'; render();">${escapeHtml(sp)}</div>`).join("")}</div></div>`:''}<div class="form-group" style="background:var(--brand-dim);padding:10px;border-radius:10px;border:1px solid var(--brand-border);"><label class="form-label" style="color:var(--brand-dark);">⏰ Yeni Rezervasyon Saati Ekle (Örn: 14:30, 19:30)</label><div style="display:flex;gap:8px;"><input type="time" id="new-slot-time-input" class="form-control" style="background:#FFFFFF;" value="19:30" /><button type="button" class="btn-gold btn-sm" style="width:auto;padding:0 16px;" onclick="addVenueCustomTimeSlot('${v.id}')">+ Saat Ekle</button></div></div><div class="form-label">${panelSelectedDate} Tarihi Saat Kontenjanları (0 = Kapalı, ✕ = Saati Sil)</div><div class="option-grid" style="margin-bottom:16px;">${(v.timeSlots||[]).map(slot=>{const curQuota=getAvailableSlotQuota(v,panelSelectedDate,slot,panelSelectedSpecialist);return`<div style="display:flex;justify-content:space-between;align-items:center;gap:4px;background:var(--bg-elevated);padding:8px 8px;border-radius:8px;border:1px solid ${curQuota>0?'var(--brand-border)':'rgba(220,38,38,0.35)'};"><span style="font-size:13px;font-weight:700;color:${curQuota>0?'var(--text-main)':'var(--danger)'};">${slot}</span><div style="display:flex;align-items:center;gap:4px;"><input type="number" min="0" max="100" style="width:54px;padding:5px 4px;text-align:center;" class="form-control" value="${curQuota}" onchange="setVenueSlotQuota('${jsAttr(v.id)}', '${jsAttr(panelSelectedDate)}', '${jsAttr(slot)}', '${jsAttr(panelSelectedSpecialist)}', this.value)" /><button type="button" class="btn-danger btn-sm" style="padding:5px 7px;border-radius:6px;cursor:pointer;" onclick="removeVenueTimeSlot('${jsAttr(v.id)}', '${jsAttr(slot)}')">✕</button></div></div>`;}).join("")}</div>`;}if(flow==="restaurant"){const allPoolAreas=[...new Set([...(state.areaOptions||DEFAULT_AREAS),...(v.areas||[])])];slotHtml+=`<div style="border-top:1px solid var(--border-subtle);padding-top:14px;margin-top:6px;"><div class="form-label" style="color:var(--brand);">1. İşletmenizde Bulunan Bölümleri Seçin</div><div style="font-size:11px;color:var(--text-muted);margin-bottom:8px;">Müşterilerin rezervasyon sırasında seçebileceği mekan bölümlerini işaretleyin veya kendi bölümünüzü ekleyin:</div><div class="tag-pills-wrap" style="margin-bottom:10px;">${allPoolAreas.map(aName=>{const active=(v.areas||[]).includes(aName);return`<span class="req-tag-chip ${active?'selected':''}" onclick="toggleVenueAvailableAreaChoice('${jsAttr(v.id)}', '${jsAttr(aName)}')">${active?'✓ ':'+ '}${escapeHtml(aName)}</span>`;}).join("")}</div><div style="display:flex;gap:6px;margin-bottom:14px;"><input type="text" id="biz-custom-area-input" class="form-control" placeholder="Farklı bölüm adı yazın (Örn: Şömine Başı)..." /><button type="button" class="btn-outline btn-sm" style="white-space:nowrap;" onclick="addVenueCustomArea('${v.id}')">+ Ekle</button></div>${(v.areas&&v.areas.length>0)?`<div class="form-label">2. Seçili Bölümleri Geçici Aç / Kapat</div><div class="option-grid">${v.areas.map(area=>{const closed=(v.closedAreas||[]).includes(area);return`<div class="choice-chip ${closed?'disabled':'selected'}" onclick="toggleVenueArea('${jsAttr(v.id)}', '${jsAttr(area)}')">${escapeHtml(area)} ${closed?'🔒 Kapalı':'✓ Açık'}</div>`;}).join("")}</div>`:''}</div>`;}else if(flow==="beach"){slotHtml=`<div class="form-label">Günlük Kontenjan Tanımı (0 = Tükendi)</div>${(v.menuItems||[]).map((item,idx)=>`<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;background:var(--bg-elevated);padding:10px;border-radius:8px;"><span style="font-size:13px;">${escapeHtml(item.name)}</span><input type="number" min="0" max="200" style="width:75px;" class="form-control" value="${item.stock??10}" onchange="updateBeachStock('${v.id}', ${idx}, this.value)" /></div>`).join("")}`;}else if(flow==="boat"){const bookedOnDate=Number((v.dailyBooked&&v.dailyBooked[panelSelectedDate])||0);const isTransferOn=(v.transferEnabled!==false);slotHtml=`<div class="form-group"><label class="form-label">Toplam Kapasite</label><input type="number" class="form-control" value="${v.capacityTotal||60}" onchange="updateBoatCap('${v.id}', 'total', this.value)" /></div><div class="form-group"><label class="form-label">${panelSelectedDate} Tarihi Dolu Kişi Sayısı</label><input type="number" class="form-control" value="${bookedOnDate}" onchange="updateBoatDateBooked('${v.id}', '${panelSelectedDate}', this.value)" /></div><div style="border-top:1px solid var(--border-subtle);padding-top:14px;margin-top:6px;"><div class="form-label">🚐 Otel Transfer Hizmeti</div><button type="button" class="${isTransferOn?'btn-success':'btn-danger'} btn-sm" style="width:100%;padding:10px;border-radius:10px;cursor:pointer;" onclick="toggleVenueTransferService('${v.id}')">${isTransferOn?'✓ Otel Transfer Hizmeti AÇIK (Kapatmak için dokunun)':'🔒 Otel Transfer Hizmeti KAPALI (Açmak için dokunun)'}</button></div>`;}tabContent=`<div class="panel-card" style="max-width:680px;"><div class="form-group"><label class="form-label">Tarih Seçin</label><input type="date" class="form-control" value="${panelSelectedDate}" onchange="panelSelectedDate=this.value; render();" /></div><button class="btn-outline" style="width:100%;margin-bottom:14px;border-color:${isDayClosed?'var(--success)':'var(--danger)'};color:${isDayClosed?'var(--success)':'var(--danger)'};" onclick="toggleVenueDate('${v.id}', '${panelSelectedDate}')">${isDayClosed?'✓ Bu Tarihi Rezervasyona AÇ':'🔒 Bu Tarihi Tamamen KAPAT'}</button>${slotHtml}</div>`;}else if(state.bizTab==="menu"){tabContent=`<div class="panel-card" style="max-width:680px;"><div class="form-label">Mevcut Hizmet / Menü / Paketler</div>${(v.menuItems||[]).map((item,idx)=>`<div style="background:var(--bg-elevated);padding:10px;border-radius:10px;margin-bottom:10px;border:1px solid var(--border-subtle);"><div style="display:flex;gap:6px;margin-bottom:8px;align-items:center;"><input type="text" class="form-control" value="${escapeHtml(item.name)}" onchange="editMenuItem('${v.id}', ${idx}, 'name', this.value)" /><input type="text" class="form-control" style="width:110px;" value="${escapeHtml(item.price)}" onchange="editMenuItem('${v.id}', ${idx}, 'price', this.value)" /><button class="btn-danger btn-sm" style="border-radius:8px;padding:10px;cursor:pointer;" onclick="removeMenuItem('${v.id}', ${idx})">✕</button></div><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">${item.image?`<img src="${escapeHtml(item.image)}" class="item-thumb" style="width:42px;height:42px;" onclick="openImageLightbox('${jsAttr(item.image)}', '${jsAttr(item.name)}')" />`:''}<label class="upload-label-btn">📷 Galeriden Fotoğraf Seç<input type="file" accept="image/*" style="display:none;" onchange="handleMenuItemPhotoUpload('${v.id}', ${idx}, this)" /></label>${item.image?`<button class="btn-outline btn-sm" style="padding:6px 8px;font-size:11px;" onclick="editMenuItem('${v.id}', ${idx}, 'image', ''); render();">Görseli Kaldır</button>`:''}</div></div>`).join("")}<div style="border-top:1px solid var(--border-subtle);margin-top:14px;padding-top:14px;"><div class="form-label">Yeni Hizmet / Menü / Paket Ekle</div><div style="display:flex;gap:6px;margin-bottom:8px;"><input type="text" id="new-item-name" class="form-control" placeholder="Adı (Örn: 1 Saat Saha Kirası)" /><input type="text" id="new-item-price" class="form-control" style="width:110px;" placeholder="1500 TL" /></div><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;"><label class="upload-label-btn">📷 ${state.newMenuItemImgData?'✓ Fotoğraf Seçildi':'Galeriden Fotoğraf Ekle (Opsiyonel)'}<input type="file" accept="image/*" style="display:none;" onchange="handleNewMenuItemPhotoSelect(this)" /></label><button class="btn-gold btn-sm" style="width:auto;padding:10px 18px;" onclick="addMenuItem('${v.id}')">+ Ekle</button></div></div></div>`;}else if(state.bizTab==="stats"){tabContent=renderBusinessStatsTab(v,myBookings);}else if(state.bizTab==="settings"){const directUrl=`${window.location.origin}${window.location.pathname}?mekan=${v.id}`;const activeVoucherImg=v.voucherImage||v.image;const candidateImages=[v.image,...(v.menuItems||[]).map(m=>m.image)].filter(Boolean);const uniqueCandidates=[...new Set(candidateImages)];const displayRevUrl=(v.googleReviewsUrl&&!v.googleReviewsUrl.includes("google.com/search?q="))?v.googleReviewsUrl:"";tabContent=`<div class="detail-layout-grid"><div><div class="panel-card" style="background:linear-gradient(145deg,#0B4F3E 0%,#115E59 100%);border:1.5px solid #D4AF37;color:#FFFFFF;"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;"><span style="font-family:'Fraunces',serif;font-size:16px;font-weight:700;color:#FDE68A;">🎫 VIP Voucher Kart Tasarımı</span><span style="font-size:10px;background:rgba(212,175,55,0.2);border:1px solid #D4AF37;color:#FDE68A;padding:2px 8px;border-radius:12px;">Aktif</span></div><div style="font-size:12px;color:#E2E8F0;margin-bottom:12px;line-height:1.45;">Onayladığınız rezervasyonlarda müşteriye özel zümrüt-altın VIP Voucher kartında görünecek fotoğrafı seçin veya galeriden yükleyin:</div><div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;"><img src="${escapeHtml(activeVoucherImg||'')}" style="width:74px;height:54px;border-radius:8px;object-fit:cover;border:1.5px solid #D4AF37;flex-shrink:0;" /><div style="display:flex;flex-direction:column;gap:6px;flex:1;"><label class="upload-label-btn" style="background:rgba(255,255,255,0.12);border-color:#D4AF37;color:#FDE68A;justify-content:center;">📷 Galeriden Voucher Fotoğrafı Yükle<input type="file" accept="image/*" style="display:none;" onchange="handleVoucherPhotoUpload('${v.id}', this)" /></label>${v.voucherImage?`<button type="button" style="background:none;border:none;color:#CBD5E1;font-size:11px;text-decoration:underline;cursor:pointer;text-align:left;" onclick="selectVoucherImageFromExisting('${v.id}', '')">Varsayılan kapak görseline dön</button>`:''}</div></div>${uniqueCandidates.length>1?`<div style="margin-bottom:12px;"><div style="font-size:11px;color:#FDE68A;margin-bottom:6px;">Veya mevcut işletme / menü fotoğraflarından seçin:</div><div style="display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;">${uniqueCandidates.map(imgUrl=>`<img src="${escapeHtml(imgUrl)}" class="voucher-pick-thumb ${activeVoucherImg===imgUrl?'active':''}" onclick="selectVoucherImageFromExisting('${jsAttr(v.id)}', '${jsAttr(imgUrl)}')" />`).join("")}</div></div>`:''}<button type="button" class="btn-vip" style="background:#083329;" onclick="previewVenueVoucherModal('${v.id}')">👁 Örnek VIP Voucher Kartı Önizle</button></div><div class="panel-card"><div style="font-size:13px;font-weight:700;color:var(--brand);margin-bottom:6px;">📲 QR Masa Standı & Web Sitesi Entegrasyonu</div><div style="font-size:12px;color:var(--text-muted);margin-bottom:10px;line-height:1.45;">Mekanınıza özel QR masa standını indirin veya kendi web sitenize "Rezervasyon Yap" butonu ekleyin:</div><div style="display:flex;flex-direction:column;gap:8px;"><button type="button" class="btn-gold" onclick="generateVenueQrTableStand('${v.id}')">🖨 QR Masa Standı Oluştur & İndir (PNG)</button><button type="button" class="btn-outline" style="width:100%;" onclick="copyTextToClipboard('${jsAttr(directUrl)}')">🔗 ${t("copyDirectLink")}</button><button type="button" class="btn-outline" style="width:100%;" onclick="copyWebsiteEmbedCode('${jsAttr(v.id)}', '${jsAttr(v.name)}')">🌐 ${t("copyEmbedBtn")}</button></div></div></div><div class="panel-card"><div class="form-group"><label class="form-label">İşletme Adı</label><input type="text" id="set-v-name" class="form-control" value="${escapeHtml(v.name)}" /></div><div class="option-grid form-group"><div><label class="form-label">Şehir</label><select id="set-v-city" class="form-control">${TURKEY_CITIES.slice(1).map(c=>`<option value="${escapeHtml(c)}" ${(v.city||'Antalya')===c?'selected':''}>${escapeHtml(c)}</option>`).join("")}</select></div><div><label class="form-label">İlçe / Semt</label><input type="text" id="set-v-dist" class="form-control" value="${escapeHtml(v.district||'')}" placeholder="Örn: Bodrum, Bebek..." /></div></div><div class="form-group"><label class="form-label">WhatsApp Numarası</label><input type="text" id="set-v-wa" class="form-control" value="${escapeHtml(v.whatsapp||'')}" /></div><div class="form-group"><label class="form-label">Web Sitesi Linki (Opsiyonel)</label><input type="url" id="set-v-web" class="form-control" value="${escapeHtml(v.websiteUrl||'')}" placeholder="https://www.isletmeadi.com" /></div><div class="form-group"><label class="form-label">Instagram Profil Linki (Opsiyonel)</label><input type="url" id="set-v-ig" class="form-control" value="${escapeHtml(v.instagramUrl||'')}" placeholder="https://instagram.com/isletmeadi" /></div><div class="form-group"><label class="form-label">Vitrin Kapak Görseli</label><div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;"><img src="${escapeHtml(v.image||'')}" class="item-thumb" /><label class="upload-label-btn">📷 Galeriden Yeni Kapak Seç<input type="file" accept="image/*" style="display:none;" onchange="handleVenueCoverUpload('${v.id}', this)" /></label></div><input type="text" id="set-v-img" class="form-control" value="${escapeHtml(String(v.image||'').startsWith('data:')?'':(v.image||''))}" placeholder="Veya görsel URL yapıştırın..." /></div><div class="form-group"><label class="form-label">Rezervasyon Kuralı / Müşteri Notu (Opsiyonel)</label><input type="text" id="set-v-rule" class="form-control" value="${escapeHtml(v.bookingRule||'')}" placeholder="Örn: Rezervasyon saatinden 15 dk geç kalınması durumunda opsiyon sona erer." /></div><div class="form-group"><label class="form-label">Google Haritalar Adres Linki</label><input type="url" id="set-v-map" class="form-control" value="${escapeHtml(v.googleMapUrl||'')}" placeholder="https://maps.google.com/..." /></div><div class="form-group"><label class="form-label">Google Yorumlar Direkt Linki (Google İşletme Profili Yorum Linki)</label><input type="url" id="set-v-rev" class="form-control" value="${escapeHtml(displayRevUrl)}" placeholder="https://g.page/r/.../review veya Google Maps yorum linki" /></div><div class="form-group"><label class="form-label">Açıklama</label><textarea id="set-v-desc" rows="2" class="form-control">${escapeHtml(v.description||'')}</textarea></div><div style="background:var(--brand-dim);border:1px solid var(--brand-border);border-radius:12px;padding:12px;margin-bottom:14px;"><div style="font-size:12px;font-weight:700;color:var(--brand-dark);margin-bottom:4px;">👤 Personel / Kapı Girişi Yetkilendirme (4 Haneli PIN)</div><div style="font-size:11px;color:var(--text-muted);margin-bottom:8px;line-height:1.45;">Personeliniz bu 4 haneli PIN ile giriş yaptığında yalnızca <strong>Talepler</strong> ve <strong>Genel Tablo</strong> (QR Okutma, Geldi İşaretleme, Kapı Müşterisi Ekleme) ekranlarını görür. Kasa & Muhasebe, fiyatlar, saat ayarları ve silme butonları gizlenir.</div><input type="text" id="set-v-staff-pin" inputmode="numeric" maxlength="4" class="form-control" style="background:#FFFFFF;font-weight:700;letter-spacing:4px;" value="${escapeHtml(v.staffPin||'')}" placeholder="Örn: 1453 (Boş bırakırsanız kapalıdır)" /></div><button class="btn-gold" onclick="saveVenueSettings('${v.id}')">${t("saveChanges")}</button></div></div>`;}else if(state.bizTab==="reviews"){tabContent=`<div class="panel-card" style="max-width:740px;"><div style="font-size:13px;color:var(--brand);font-weight:600;margin-bottom:10px;">Bu yorumlar yalnızca işletme panelinizde görünür.</div>${myReviews.length===0?`<div style="color:var(--text-muted);font-size:13px;">Henüz müşteri yorumu bulunmuyor.</div>`:''}${myReviews.map(r=>`<div style="border-bottom:1px solid var(--border-subtle);padding:12px 0;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;"><div style="flex:1;"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;"><strong>${escapeHtml(r.customerName)}</strong><span style="color:var(--amber);font-weight:700;">${"★".repeat(Math.max(0,Math.min(5,Number(r.rating)||0)))}</span><span style="background:var(--brand-dim);color:var(--brand-dark);padding:2px 8px;border-radius:10px;font-family:monospace;font-size:11px;font-weight:700;">${r.passCode||'-'}</span>${r.customerPhone?`<a href="https://wa.me/${formatWhatsAppNumber(r.customerPhone)}" target="_blank" style="font-size:11px;color:var(--brand);font-weight:600;text-decoration:none;">📞 +${escapeHtml(r.customerPhone)}</a>`:''}</div><div style="font-size:13px;color:var(--text-main);margin-top:5px;">"${escapeHtml(r.privateReview||'Yorum yazılmadı.')}"</div><div style="font-size:11px;color:var(--text-muted);margin-top:4px;">Tarih: ${r.date} • ${r.time||''}</div></div><button type="button" class="btn-danger btn-sm" style="border-radius:8px;padding:6px 10px;cursor:pointer;flex-shrink:0;" onclick="deleteReviewFromBooking('${r.id}')">🗑 Yorumu Sil</button></div>`).join("")}</div>`;}else if(state.bizTab==="driver"){const transfers=myBookings.filter(b=>b.transfer&&b.status!=="rejected");tabContent=`<div class="panel-card" style="max-width:680px;"><div class="form-label">🚐 ${t("tabDriver")}</div>${transfers.length===0?`<div style="color:var(--text-muted);font-size:13px;">Transfer talebi bulunmuyor.</div>`:''}${transfers.map(tr=>`<div style="padding:10px;background:var(--bg-elevated);border-radius:8px;margin-bottom:8px;"><div style="font-weight:700;color:var(--brand);">${escapeHtml(tr.hotelName||'Otel Belirtilmedi')}</div><div style="font-size:13px;">${escapeHtml(tr.customerName)} • ${Number(tr.adults||0)} Yetişkin, ${Number(tr.children||0)} Çocuk</div><div style="font-size:11px;color:var(--text-muted);">${escapeHtml(tr.date)} • Tel: ${tr.customerPhone?'+'+escapeHtml(tr.customerPhone):'-'}</div></div>`).join("")}</div>`;}return`<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;"><div><div style="font-size:11px;color:${isStaff?'#B45309':'var(--brand)'};font-weight:700;">${isStaff?'YERİN.CO PERSONEL PANELİ • KISITLI YETKİ':'YERİN.CO İŞLETME PANELİ'}</div><div style="font-size:20px;font-weight:700;">${escapeHtml(v.name)}</div></div><button class="btn-outline btn-sm" onclick="logoutAuth()">${t("logout")}</button></div><div class="sub-tabs"><button class="sub-tab ${state.bizTab==='requests'?'active':''}" onclick="state.bizTab='requests'; render();">🔔 ${t("tabRequests")} (${myBookings.length})</button>${canSeeBoard?`<button class="sub-tab ${state.bizTab==='board'?'active':''}" onclick="state.bizTab='board'; render();">📅 ${t("tabBoard")}</button>`:''}${canSeeSchedule?`<button class="sub-tab ${state.bizTab==='schedule'?'active':''}" onclick="state.bizTab='schedule'; render();">⏰ ${t("tabSchedule")}</button>`:''}${canSeeMenu?`<button class="sub-tab ${state.bizTab==='menu'?'active':''}" onclick="state.bizTab='menu'; render();">📋 ${t("tabMenu")}</button>`:''}${canSeeStats?`<button class="sub-tab ${state.bizTab==='stats'?'active':''}" onclick="state.bizTab='stats'; render();">💰 ${t("tabStats")}</button>`:''}${canSeeDriver?`<button class="sub-tab ${state.bizTab==='driver'?'active':''}" onclick="state.bizTab='driver'; render();">🚐 ${t("tabDriver")}</button>`:''}${canSeeReviews?`<button class="sub-tab ${state.bizTab==='reviews'?'active':''}" onclick="state.bizTab='reviews'; render();">⭐ ${t("tabReviews")} (${myReviews.length})</button>`:''}${canSeeSettings?`<button class="sub-tab ${state.bizTab==='settings'?'active':''}" onclick="state.bizTab='settings'; render();">⚙️ ${t("tabSettings")}</button>`:''}</div>${tabContent}`;}
+function renderBusinessPanel(){const v=state.venues.find(x=>x.id===state.loggedBizId);if(!v)return renderBusinessLoginGate();const flow=getVenueFlowType(v);if(flow==="nail"&&!panelSelectedSpecialist)panelSelectedSpecialist=(v.specialists&&v.specialists[0])||"";const myBookings=state.managedBookings.filter(b=>b.venueId===v.id),myReviews=myBookings.filter(b=>b.rated);const isBoardAllowed=(v.boardEnabled!==false),isAccAllowed=(v.accountingEnabled!==false),isStaff=(state.loggedBizRole==="staff"),canSeeBoard=isBoardAllowed,canSeeSchedule=!isStaff,canSeeMenu=!isStaff,canSeeStats=isAccAllowed&&!isStaff,canSeeDriver=!isStaff&&(flow==='boat'&&v.transferEnabled!==false),canSeeReviews=!isStaff,canSeeSettings=!isStaff,allowedTabs=["requests"];if(canSeeBoard)allowedTabs.push("board");if(canSeeSchedule)allowedTabs.push("schedule");if(canSeeMenu)allowedTabs.push("menu");if(canSeeStats)allowedTabs.push("stats");if(canSeeDriver)allowedTabs.push("driver");if(canSeeReviews)allowedTabs.push("reviews");if(canSeeSettings)allowedTabs.push("settings");if(!allowedTabs.includes(state.bizTab))state.bizTab=(canSeeBoard&&isStaff)?"board":"requests";let tabContent="";if(state.bizTab==="board"){tabContent=renderBusinessBoardTab(v,myBookings);}else if(state.bizTab==="requests"){const visitCounts={};myBookings.forEach(item=>{if(item.status!=="rejected"&&item.customerPhone){visitCounts[item.customerPhone]=(visitCounts[item.customerPhone]||0)+1;}});tabContent=`<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;"><span style="font-size:13px;color:var(--text-muted);">${myBookings.length} Kayıt</span>${(myBookings.length>0&&!isStaff)?`<button class="btn-danger btn-sm" style="border-radius:8px;padding:6px 10px;cursor:pointer;" onclick="purgeVenuePastBookings('${v.id}')">🗑 ${t("deletePast")}</button>`:''}</div>${myBookings.length===0?`<div class="panel-card" style="text-align:center;color:var(--text-muted);">${t("noBookings")}</div>`:`<div class="cards-grid-responsive">${myBookings.map(b=>{const phoneKey=b.customerPhone||"",visits=visitCounts[phoneKey]||1,crmNote=(v.guestNotes&&v.guestNotes[phoneKey])||"";const waConfirmText=`Merhaba ${b.customerName}, ${v.name} için ${b.summary} detayındaki rezervasyonunuz ONAYLANMIŞTIR. Rezervasyon Kodunuz: ${b.passCode||''}. Sizi ağırlamaktan mutluluk duyarız.`,waClientUrl=`https://wa.me/${formatWhatsAppNumber(b.customerPhone)}?text=${encodeURIComponent(waConfirmText)}`;const waRemindText=`Merhaba ${b.customerName}, ${v.name} işletmemizdeki ${b.date} saat ${b.time} rezervasyonunuzu hatırlatmak isteriz. Değişiklik olursa lütfen bize bilgi veriniz. Görüşmek üzere!`,waRemindUrl=`https://wa.me/${formatWhatsAppNumber(b.customerPhone)}?text=${encodeURIComponent(waRemindText)}`;return`<div class="panel-card" style="margin-bottom:0;display:flex;flex-direction:column;justify-content:space-between;"><div><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;"><div><strong>${escapeHtml(b.customerName)}</strong>${visits>1?`<span class="crm-badge">🔄 ${visits}. Ziyaret</span>`:''}</div><span class="status-badge ${b.status==='approved'?'status-approved':b.status==='rejected'?'status-rejected':'status-pending'}">${b.status==='approved'?t("statusApproved"):b.status==='rejected'?t("statusRejected"):t("statusPending")}</span></div><div style="font-size:11px;font-family:monospace;color:var(--brand);font-weight:700;margin-bottom:4px;">Kod: ${escapeHtml(b.passCode||'-')}${b.customerPhone?' • Tel: +'+escapeHtml(b.customerPhone):''}</div><div style="font-size:12px;color:var(--text-muted);margin-bottom:8px;">${escapeHtml(b.summary)}</div>${phoneKey?`<div class="crm-note-box"><span style="font-size:12px;">📝</span><input type="text" style="border:none;background:transparent;font-size:12px;color:var(--text-main);width:100%;outline:none;" placeholder="Misafir CRM notu ekle (Örn: Cam kenarı sever)..." value="${escapeHtml(crmNote)}" onchange="saveGuestCrmNote('${jsAttr(v.id)}', '${jsAttr(phoneKey)}', this.value)" /></div>`:''}</div><div style="display:flex;gap:6px;flex-wrap:wrap;">${b.status!=="approved"?`<button class="btn-success btn-sm" style="border-radius:8px;padding:7px 10px;cursor:pointer;flex:1;" onclick="updateBookingStatus('${b.id}', 'approved')">✓ ${t("approve")}</button>`:''}${b.status!=="rejected"?`<button class="btn-danger btn-sm" style="border-radius:8px;padding:7px 10px;cursor:pointer;flex:1;" onclick="updateBookingStatus('${b.id}', 'rejected')">✕ ${t("reject")}</button>`:''}${b.status==="approved"&&b.customerPhone?`<a href="${waClientUrl}" target="_blank" class="btn-gold btn-sm" style="text-decoration:none;flex:1;">💬 Onay At</a><a href="${waRemindUrl}" target="_blank" class="btn-amber btn-sm" style="text-decoration:none;flex:1;display:inline-flex;align-items:center;justify-content:center;">⏰ ${t("waRemindBtn")}</a>`:''}${canSeeStats?`<button type="button" class="${b.payStatus==='paid'?'btn-success':(b.payStatus==='deposit'?'btn-amber':'btn-outline')} btn-sm" onclick="openBookingPaymentModal('${b.id}')">💵 ${b.payStatus==='paid'?b.paidAmount+' TL':(b.payStatus==='deposit'?'Kapora':'Tahsilat')}</button>`:''}${!isStaff?`<button class="btn-outline btn-sm" onclick="bizDeleteSingleBooking('${b.id}')">🗑</button>`:''}</div></div>`;}).join("")}</div>`}`;}else if(state.bizTab==="schedule"){const isDayClosed=(v.closedDates||[]).includes(panelSelectedDate);let slotHtml="";if(flow==="restaurant"||flow==="nail"){const defQuota=v.defaultSlotQuota!==undefined?v.defaultSlotQuota:(flow==="nail"?1:5);slotHtml=`<div class="form-group" style="background:var(--bg-elevated);padding:10px;border-radius:10px;"><label class="form-label">Genel Varsayılan Saat Kontenjanı (Tüm Günler İçin)</label><input type="number" min="0" max="100" class="form-control" value="${defQuota}" onchange="updateDefaultSlotQuota('${v.id}', this.value)" /></div>${flow==="nail"?`<div class="form-group"><label class="form-label">Uzman / Saha / Birim Seçin (Virgülle düzenleyebilirsiniz)</label><input type="text" class="form-control" style="margin-bottom:8px;" value="${escapeHtml((v.specialists||[]).join(', '))}" onchange="updateVenueSpecialists('${v.id}', this.value)" /><div class="slot-grid">${(v.specialists||[]).map(sp=>`<div class="choice-chip ${panelSelectedSpecialist===sp?'selected':''}" onclick="panelSelectedSpecialist='${jsAttr(sp)}'; render();">${escapeHtml(sp)}</div>`).join("")}</div></div>`:''}<div class="form-group" style="background:var(--brand-dim);padding:10px;border-radius:10px;border:1px solid var(--brand-border);"><label class="form-label" style="color:var(--brand-dark);">⏰ Yeni Rezervasyon Saati Ekle (Örn: 14:30, 19:30)</label><div style="display:flex;gap:8px;"><input type="time" id="new-slot-time-input" class="form-control" style="background:#FFFFFF;" value="19:30" /><button type="button" class="btn-gold btn-sm" style="width:auto;padding:0 16px;" onclick="addVenueCustomTimeSlot('${v.id}')">+ Saat Ekle</button></div></div><div class="form-label">${panelSelectedDate} Tarihi Saat Kontenjanları (0 = Kapalı, ✕ = Saati Sil)</div><div class="option-grid" style="margin-bottom:16px;">${(v.timeSlots||[]).map(slot=>{const curQuota=getAvailableSlotQuota(v,panelSelectedDate,slot,panelSelectedSpecialist);return`<div style="display:flex;justify-content:space-between;align-items:center;gap:4px;background:var(--bg-elevated);padding:8px 8px;border-radius:8px;border:1px solid ${curQuota>0?'var(--brand-border)':'rgba(220,38,38,0.35)'};"><span style="font-size:13px;font-weight:700;color:${curQuota>0?'var(--text-main)':'var(--danger)'};">${slot}</span><div style="display:flex;align-items:center;gap:4px;"><input type="number" min="0" max="100" style="width:54px;padding:5px 4px;text-align:center;" class="form-control" value="${curQuota}" onchange="setVenueSlotQuota('${jsAttr(v.id)}', '${jsAttr(panelSelectedDate)}', '${jsAttr(slot)}', '${jsAttr(panelSelectedSpecialist)}', this.value)" /><button type="button" class="btn-danger btn-sm" style="padding:5px 7px;border-radius:6px;cursor:pointer;" onclick="removeVenueTimeSlot('${jsAttr(v.id)}', '${jsAttr(slot)}')">✕</button></div></div>`;}).join("")}</div>`;}if(flow==="restaurant"){const allPoolAreas=[...new Set([...(state.areaOptions||DEFAULT_AREAS),...(v.areas||[])])];slotHtml+=`<div style="border-top:1px solid var(--border-subtle);padding-top:14px;margin-top:6px;"><div class="form-label" style="color:var(--brand);">1. İşletmenizde Bulunan Bölümleri Seçin</div><div style="font-size:11px;color:var(--text-muted);margin-bottom:8px;">Müşterilerin rezervasyon sırasında seçebileceği mekan bölümlerini işaretleyin veya kendi bölümünüzü ekleyin:</div><div class="tag-pills-wrap" style="margin-bottom:10px;">${allPoolAreas.map(aName=>{const active=(v.areas||[]).includes(aName);return`<span class="req-tag-chip ${active?'selected':''}" onclick="toggleVenueAvailableAreaChoice('${jsAttr(v.id)}', '${jsAttr(aName)}')">${active?'✓ ':'+ '}${escapeHtml(aName)}</span>`;}).join("")}</div><div style="display:flex;gap:6px;margin-bottom:14px;"><input type="text" id="biz-custom-area-input" class="form-control" placeholder="Farklı bölüm adı yazın (Örn: Şömine Başı)..." /><button type="button" class="btn-outline btn-sm" style="white-space:nowrap;" onclick="addVenueCustomArea('${v.id}')">+ Ekle</button></div>${(v.areas&&v.areas.length>0)?`<div class="form-label">2. Seçili Bölümleri Geçici Aç / Kapat</div><div class="option-grid">${v.areas.map(area=>{const closed=(v.closedAreas||[]).includes(area);return`<div class="choice-chip ${closed?'disabled':'selected'}" onclick="toggleVenueArea('${jsAttr(v.id)}', '${jsAttr(area)}')">${escapeHtml(area)} ${closed?'🔒 Kapalı':'✓ Açık'}</div>`;}).join("")}</div>`:''}</div>`;}else if(flow==="beach"){slotHtml=`<div class="form-label">Günlük Kontenjan Tanımı (0 = Tükendi)</div>${(v.menuItems||[]).map((item,idx)=>`<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;background:var(--bg-elevated);padding:10px;border-radius:8px;"><span style="font-size:13px;">${escapeHtml(item.name)}</span><input type="number" min="0" max="200" style="width:75px;" class="form-control" value="${item.stock??10}" onchange="updateBeachStock('${v.id}', ${idx}, this.value)" /></div>`).join("")}`;}else if(flow==="boat"){const bookedOnDate=Number((v.dailyBooked&&v.dailyBooked[panelSelectedDate])||0);const isTransferOn=(v.transferEnabled!==false);slotHtml=`<div class="form-group"><label class="form-label">Toplam Kapasite</label><input type="number" class="form-control" value="${v.capacityTotal||60}" onchange="updateBoatCap('${v.id}', 'total', this.value)" /></div><div class="form-group"><label class="form-label">${panelSelectedDate} Tarihi Dolu Kişi Sayısı</label><input type="number" class="form-control" value="${bookedOnDate}" onchange="updateBoatDateBooked('${v.id}', '${panelSelectedDate}', this.value)" /></div><div style="border-top:1px solid var(--border-subtle);padding-top:14px;margin-top:6px;"><div class="form-label">🚐 Otel Transfer Hizmeti</div><button type="button" class="${isTransferOn?'btn-success':'btn-danger'} btn-sm" style="width:100%;padding:10px;border-radius:10px;cursor:pointer;" onclick="toggleVenueTransferService('${v.id}')">${isTransferOn?'✓ Otel Transfer Hizmeti AÇIK (Kapatmak için dokunun)':'🔒 Otel Transfer Hizmeti KAPALI (Açmak için dokunun)'}</button></div>`;}tabContent=`<div class="panel-card" style="max-width:680px;"><div class="form-group"><label class="form-label">Tarih Seçin</label><input type="date" class="form-control" value="${panelSelectedDate}" onchange="panelSelectedDate=this.value; render();" /></div><button class="btn-outline" style="width:100%;margin-bottom:14px;border-color:${isDayClosed?'var(--success)':'var(--danger)'};color:${isDayClosed?'var(--success)':'var(--danger)'};" onclick="toggleVenueDate('${v.id}', '${panelSelectedDate}')">${isDayClosed?'✓ Bu Tarihi Rezervasyona AÇ':'🔒 Bu Tarihi Tamamen KAPAT'}</button>${slotHtml}</div>`;}else if(state.bizTab==="menu"){tabContent=`<div class="panel-card" style="max-width:680px;"><div class="form-label">Mevcut Hizmet / Menü / Paketler</div>${(v.menuItems||[]).map((item,idx)=>`<div style="background:var(--bg-elevated);padding:10px;border-radius:10px;margin-bottom:10px;border:1px solid var(--border-subtle);"><div style="display:flex;gap:6px;margin-bottom:8px;align-items:center;"><input type="text" class="form-control" value="${escapeHtml(item.name)}" onchange="editMenuItem('${v.id}', ${idx}, 'name', this.value)" /><input type="text" class="form-control" style="width:110px;" value="${escapeHtml(item.price)}" onchange="editMenuItem('${v.id}', ${idx}, 'price', this.value)" /><button class="btn-danger btn-sm" style="border-radius:8px;padding:10px;cursor:pointer;" onclick="removeMenuItem('${v.id}', ${idx})">✕</button></div><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">${item.image?`<img src="${escapeHtml(item.image)}" class="item-thumb" style="width:42px;height:42px;" onclick="openImageLightbox('${jsAttr(item.image)}', '${jsAttr(item.name)}')" />`:''}<label class="upload-label-btn">📷 Galeriden Fotoğraf Seç<input type="file" accept="image/*" style="display:none;" onchange="handleMenuItemPhotoUpload('${v.id}', ${idx}, this)" /></label>${item.image?`<button class="btn-outline btn-sm" style="padding:6px 8px;font-size:11px;" onclick="editMenuItem('${v.id}', ${idx}, 'image', ''); render();">Görseli Kaldır</button>`:''}</div></div>`).join("")}<div style="border-top:1px solid var(--border-subtle);margin-top:14px;padding-top:14px;"><div class="form-label">Yeni Hizmet / Menü / Paket Ekle</div><div style="display:flex;gap:6px;margin-bottom:8px;"><input type="text" id="new-item-name" class="form-control" placeholder="Adı (Örn: 1 Saat Saha Kirası)" /><input type="text" id="new-item-price" class="form-control" style="width:110px;" placeholder="1500 TL" /></div><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;"><label class="upload-label-btn">📷 ${state.newMenuItemImgData?'✓ Fotoğraf Seçildi':'Galeriden Fotoğraf Ekle (Opsiyonel)'}<input type="file" accept="image/*" style="display:none;" onchange="handleNewMenuItemPhotoSelect(this)" /></label><button class="btn-gold btn-sm" style="width:auto;padding:10px 18px;" onclick="addMenuItem('${v.id}')">+ Ekle</button></div></div></div>`;}else if(state.bizTab==="stats"){tabContent=renderBusinessStatsTab(v,myBookings);}else if(state.bizTab==="settings"){const directUrl=`${window.location.origin}${window.location.pathname}?mekan=${v.id}`;const activeVoucherImg=v.voucherImage||v.image;const candidateImages=[v.image,...(v.menuItems||[]).map(m=>m.image)].filter(Boolean);const uniqueCandidates=[...new Set(candidateImages)];const displayRevUrl=(v.googleReviewsUrl&&!v.googleReviewsUrl.includes("google.com/search?q="))?v.googleReviewsUrl:"";tabContent=`<div class="detail-layout-grid"><div><div class="panel-card" style="background:linear-gradient(145deg,#0B4F3E 0%,#115E59 100%);border:1.5px solid #D4AF37;color:#FFFFFF;"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;"><span style="font-family:'Fraunces',serif;font-size:16px;font-weight:700;color:#FDE68A;">🎫 VIP Voucher Kart Tasarımı</span><span style="font-size:10px;background:rgba(212,175,55,0.2);border:1px solid #D4AF37;color:#FDE68A;padding:2px 8px;border-radius:12px;">Aktif</span></div><div style="font-size:12px;color:#E2E8F0;margin-bottom:12px;line-height:1.45;">Onayladığınız rezervasyonlarda müşteriye özel zümrüt-altın VIP Voucher kartında görünecek fotoğrafı seçin veya galeriden yükleyin:</div><div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;"><img src="${escapeHtml(activeVoucherImg||'')}" style="width:74px;height:54px;border-radius:8px;object-fit:cover;border:1.5px solid #D4AF37;flex-shrink:0;" /><div style="display:flex;flex-direction:column;gap:6px;flex:1;"><label class="upload-label-btn" style="background:rgba(255,255,255,0.12);border-color:#D4AF37;color:#FDE68A;justify-content:center;">📷 Galeriden Voucher Fotoğrafı Yükle<input type="file" accept="image/*" style="display:none;" onchange="handleVoucherPhotoUpload('${v.id}', this)" /></label>${v.voucherImage?`<button type="button" style="background:none;border:none;color:#CBD5E1;font-size:11px;text-decoration:underline;cursor:pointer;text-align:left;" onclick="selectVoucherImageFromExisting('${v.id}', '')">Varsayılan kapak görseline dön</button>`:''}</div></div>${uniqueCandidates.length>1?`<div style="margin-bottom:12px;"><div style="font-size:11px;color:#FDE68A;margin-bottom:6px;">Veya mevcut işletme / menü fotoğraflarından seçin:</div><div style="display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;">${uniqueCandidates.map(imgUrl=>`<img src="${escapeHtml(imgUrl)}" class="voucher-pick-thumb ${activeVoucherImg===imgUrl?'active':''}" onclick="selectVoucherImageFromExisting('${jsAttr(v.id)}', '${jsAttr(imgUrl)}')" />`).join("")}</div></div>`:''}<button type="button" class="btn-vip" style="background:#083329;" onclick="previewVenueVoucherModal('${v.id}')">👁 Örnek VIP Voucher Kartı Önizle</button></div><div class="panel-card"><div style="font-size:13px;font-weight:700;color:var(--brand);margin-bottom:6px;">📲 QR Masa Standı & Web Sitesi Entegrasyonu</div><div style="font-size:12px;color:var(--text-muted);margin-bottom:10px;line-height:1.45;">Mekanınıza özel QR masa standını indirin veya kendi web sitenize "Rezervasyon Yap" butonu ekleyin:</div><div style="display:flex;flex-direction:column;gap:8px;"><button type="button" class="btn-gold" onclick="generateVenueQrTableStand('${v.id}')">🖨 QR Masa Standı Oluştur & İndir (PNG)</button><button type="button" class="btn-outline" style="width:100%;" onclick="copyTextToClipboard('${jsAttr(directUrl)}')">🔗 ${t("copyDirectLink")}</button><button type="button" class="btn-outline" style="width:100%;" onclick="copyWebsiteEmbedCode('${jsAttr(v.id)}', '${jsAttr(v.name)}')">🌐 ${t("copyEmbedBtn")}</button></div></div></div><div class="panel-card"><div class="form-group"><label class="form-label">İşletme Adı</label><input type="text" id="set-v-name" class="form-control" value="${escapeHtml(v.name)}" /></div><div class="option-grid form-group"><div><label class="form-label">Şehir</label><select id="set-v-city" class="form-control">${TURKEY_CITIES.slice(1).map(c=>`<option value="${escapeHtml(c)}" ${(v.city||'Antalya')===c?'selected':''}>${escapeHtml(c)}</option>`).join("")}</select></div><div><label class="form-label">İlçe / Semt</label><input type="text" id="set-v-dist" class="form-control" value="${escapeHtml(v.district||'')}" placeholder="Örn: Bodrum, Bebek..." /></div></div><div class="form-group"><label class="form-label">WhatsApp Numarası</label><input type="text" id="set-v-wa" class="form-control" value="${escapeHtml(v.whatsapp||'')}" /></div><div class="form-group"><label class="form-label">Web Sitesi Linki (Opsiyonel)</label><input type="url" id="set-v-web" class="form-control" value="${escapeHtml(v.websiteUrl||'')}" placeholder="https://www.isletmeadi.com" /></div><div class="form-group"><label class="form-label">Instagram Profil Linki (Opsiyonel)</label><input type="url" id="set-v-ig" class="form-control" value="${escapeHtml(v.instagramUrl||'')}" placeholder="https://instagram.com/isletmeadi" /></div><div class="form-group"><label class="form-label">Vitrin Kapak Görseli</label><div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;"><img src="${escapeHtml(v.image||'')}" class="item-thumb" /><label class="upload-label-btn">📷 Galeriden Yeni Kapak Seç<input type="file" accept="image/*" style="display:none;" onchange="handleVenueCoverUpload('${v.id}', this)" /></label></div><input type="text" id="set-v-img" class="form-control" value="${escapeHtml(String(v.image||'').startsWith('data:')?'':(v.image||''))}" placeholder="Veya görsel URL yapıştırın..." /></div><div class="form-group"><label class="form-label">Rezervasyon Kuralı / Müşteri Notu (Opsiyonel)</label><input type="text" id="set-v-rule" class="form-control" value="${escapeHtml(v.bookingRule||'')}" placeholder="Örn: Rezervasyon saatinden 15 dk geç kalınması durumunda opsiyon sona erer." /></div><div class="form-group"><label class="form-label">Google Haritalar Adres Linki</label><input type="url" id="set-v-map" class="form-control" value="${escapeHtml(v.googleMapUrl||'')}" placeholder="https://maps.google.com/..." /></div><div class="form-group"><label class="form-label">Google Yorumlar Direkt Linki (Google İşletme Profili Yorum Linki)</label><input type="url" id="set-v-rev" class="form-control" value="${escapeHtml(displayRevUrl)}" placeholder="https://g.page/r/.../review veya Google Maps yorum linki" /></div><div class="form-group"><label class="form-label">Açıklama</label><textarea id="set-v-desc" rows="2" class="form-control">${escapeHtml(v.description||'')}</textarea></div><div style="background:var(--brand-dim);border:1px solid var(--brand-border);border-radius:12px;padding:12px;margin-bottom:14px;"><div style="font-size:12px;font-weight:700;color:var(--brand-dark);margin-bottom:4px;">👤 Personel / Kapı Girişi Yetkilendirme (4 Haneli PIN)</div><div style="font-size:11px;color:var(--text-muted);margin-bottom:8px;line-height:1.45;">Personeliniz bu 4 haneli PIN ile giriş yaptığında yalnızca <strong>Talepler</strong> ve <strong>Genel Tablo</strong> (QR Okutma, Geldi İşaretleme, Kapı Müşterisi Ekleme) ekranlarını görür. Kasa & Muhasebe, fiyatlar, saat ayarları ve silme butonları gizlenir.</div><input type="text" id="set-v-staff-pin" inputmode="numeric" maxlength="4" class="form-control" style="background:#FFFFFF;font-weight:700;letter-spacing:4px;" value="" placeholder="${v.hasStaffPin?'•••• (PIN tanımlı — değiştirmek için yeni PIN yazın)':'Örn: 1453 (PIN tanımlı değil)'}" /><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px;font-size:11px;"><span style="color:${v.hasStaffPin?'var(--brand)':'var(--text-muted)'};font-weight:700;">${v.hasStaffPin?'✓ Personel girişi açık':'Personel girişi kapalı'}</span>${v.hasStaffPin?`<button type="button" class="btn-danger btn-sm" style="padding:5px 10px;" onclick="removeStaffPin('${v.id}')">PIN'i Kaldır</button>`:''}</div></div><button class="btn-gold" onclick="saveVenueSettings('${v.id}')">${t("saveChanges")}</button></div></div>`;}else if(state.bizTab==="reviews"){tabContent=`<div class="panel-card" style="max-width:740px;"><div style="font-size:13px;color:var(--brand);font-weight:600;margin-bottom:10px;">Bu yorumlar yalnızca işletme panelinizde görünür.</div>${myReviews.length===0?`<div style="color:var(--text-muted);font-size:13px;">Henüz müşteri yorumu bulunmuyor.</div>`:''}${myReviews.map(r=>`<div style="border-bottom:1px solid var(--border-subtle);padding:12px 0;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;"><div style="flex:1;"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;"><strong>${escapeHtml(r.customerName)}</strong><span style="color:var(--amber);font-weight:700;">${"★".repeat(Math.max(0,Math.min(5,Number(r.rating)||0)))}</span><span style="background:var(--brand-dim);color:var(--brand-dark);padding:2px 8px;border-radius:10px;font-family:monospace;font-size:11px;font-weight:700;">${r.passCode||'-'}</span>${r.customerPhone?`<a href="https://wa.me/${formatWhatsAppNumber(r.customerPhone)}" target="_blank" style="font-size:11px;color:var(--brand);font-weight:600;text-decoration:none;">📞 +${escapeHtml(r.customerPhone)}</a>`:''}</div><div style="font-size:13px;color:var(--text-main);margin-top:5px;">"${escapeHtml(r.privateReview||'Yorum yazılmadı.')}"</div><div style="font-size:11px;color:var(--text-muted);margin-top:4px;">Tarih: ${r.date} • ${r.time||''}</div></div><button type="button" class="btn-danger btn-sm" style="border-radius:8px;padding:6px 10px;cursor:pointer;flex-shrink:0;" onclick="deleteReviewFromBooking('${r.id}')">🗑 Yorumu Sil</button></div>`).join("")}</div>`;}else if(state.bizTab==="driver"){const transfers=myBookings.filter(b=>b.transfer&&b.status!=="rejected");tabContent=`<div class="panel-card" style="max-width:680px;"><div class="form-label">🚐 ${t("tabDriver")}</div>${transfers.length===0?`<div style="color:var(--text-muted);font-size:13px;">Transfer talebi bulunmuyor.</div>`:''}${transfers.map(tr=>`<div style="padding:10px;background:var(--bg-elevated);border-radius:8px;margin-bottom:8px;"><div style="font-weight:700;color:var(--brand);">${escapeHtml(tr.hotelName||'Otel Belirtilmedi')}</div><div style="font-size:13px;">${escapeHtml(tr.customerName)} • ${Number(tr.adults||0)} Yetişkin, ${Number(tr.children||0)} Çocuk</div><div style="font-size:11px;color:var(--text-muted);">${escapeHtml(tr.date)} • Tel: ${tr.customerPhone?'+'+escapeHtml(tr.customerPhone):'-'}</div></div>`).join("")}</div>`;}return`<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;"><div><div style="font-size:11px;color:${isStaff?'#B45309':'var(--brand)'};font-weight:700;">${isStaff?'YERİN.CO PERSONEL PANELİ • KISITLI YETKİ':'YERİN.CO İŞLETME PANELİ'}</div><div style="font-size:20px;font-weight:700;">${escapeHtml(v.name)}</div></div><button class="btn-outline btn-sm" onclick="logoutAuth()">${t("logout")}</button></div><div class="sub-tabs"><button class="sub-tab ${state.bizTab==='requests'?'active':''}" onclick="state.bizTab='requests'; render();">🔔 ${t("tabRequests")} (${myBookings.length})</button>${canSeeBoard?`<button class="sub-tab ${state.bizTab==='board'?'active':''}" onclick="state.bizTab='board'; render();">📅 ${t("tabBoard")}</button>`:''}${canSeeSchedule?`<button class="sub-tab ${state.bizTab==='schedule'?'active':''}" onclick="state.bizTab='schedule'; render();">⏰ ${t("tabSchedule")}</button>`:''}${canSeeMenu?`<button class="sub-tab ${state.bizTab==='menu'?'active':''}" onclick="state.bizTab='menu'; render();">📋 ${t("tabMenu")}</button>`:''}${canSeeStats?`<button class="sub-tab ${state.bizTab==='stats'?'active':''}" onclick="state.bizTab='stats'; render();">💰 ${t("tabStats")}</button>`:''}${canSeeDriver?`<button class="sub-tab ${state.bizTab==='driver'?'active':''}" onclick="state.bizTab='driver'; render();">🚐 ${t("tabDriver")}</button>`:''}${canSeeReviews?`<button class="sub-tab ${state.bizTab==='reviews'?'active':''}" onclick="state.bizTab='reviews'; render();">⭐ ${t("tabReviews")} (${myReviews.length})</button>`:''}${canSeeSettings?`<button class="sub-tab ${state.bizTab==='settings'?'active':''}" onclick="state.bizTab='settings'; render();">⚙️ ${t("tabSettings")}</button>`:''}</div>${tabContent}`;}
 
 function copyTextToClipboard(text){
   const okMsg="Panoya kopyalandı!";
@@ -2002,21 +2140,22 @@ function copyTextToClipboard(text){
     fallbackCopy();
   }
 }
-function updateBookingStatus(bookingId,status){const b=state.managedBookings.find(x=>x.id===bookingId);if(!b)return;if(status==="rejected"&&b.status!=="rejected")restoreInventoryOnCancel(b);else if(status!=="rejected"&&b.status==="rejected")consumeInventoryOnReapprove(b);b.status=status;saveSingleBooking(b);trackYerinEvent("yerin_booking_decision",{booking_id:b.id,venue_id:b.venueId,venue_name:b.venueName||"",city:(state.venues.find(x=>x.id===b.venueId)||{}).city||"",decision:status});showToast(t("savedToast"));render();}
-function bizDeleteSingleBooking(bookingId){const b=state.managedBookings.find(x=>x.id===bookingId);if(b&&b.status!=="rejected")restoreInventoryOnCancel(b);deleteBookingById(bookingId);showToast(t("savedToast"));render();}
-function purgeVenuePastBookings(venueId){const toRemove=state.managedBookings.filter(b=>b.venueId===venueId&&(b.status==="rejected"||isBookingPastOrCompleted(b)));if(toRemove.length===0){showToast("Temizlenecek geçmiş kayıt yok.");return;}toRemove.forEach(b=>deleteBookingById(b.id));showToast(t("savedToast"));render();}
+function updateBookingStatus(bookingId,status){const b=state.managedBookings.find(x=>x.id===bookingId);if(!b)return;b.status=status;saveSingleBooking(b);trackYerinEvent("yerin_booking_decision",{booking_id:b.id,venue_id:b.venueId,venue_name:b.venueName||"",city:(state.venues.find(x=>x.id===b.venueId)||{}).city||"",decision:status});showToast(t("savedToast"));render();}
+function bizDeleteSingleBooking(bookingId){deleteBookingById(bookingId);showToast(t("savedToast"));render();}
+function purgeVenuePastBookings(venueId){const toRemove=state.managedBookings.filter(b=>b.venueId===venueId&&(b.status==="rejected"||isBookingPastOrCompleted(b)));if(toRemove.length===0){showToast("Temizlenecek geçmiş kayıt yok.");return;}deleteBookingsByIds(toRemove.map(b=>b.id));showToast(t("savedToast"));render();}
 function toggleVenueDate(venueId,dateStr){const v=state.venues.find(x=>x.id===venueId);if(!v)return;v.closedDates=v.closedDates||[];if(v.closedDates.includes(dateStr))v.closedDates=v.closedDates.filter(d=>d!==dateStr);else v.closedDates.push(dateStr);saveSingleVenue(v);render();}
 function updateDefaultSlotQuota(venueId,val){const v=state.venues.find(x=>x.id===venueId);if(!v)return;v.defaultSlotQuota=Math.max(0,Number(val)||0);saveSingleVenue(v);showToast(t("savedToast"));render();}
 function updateVenueSpecialists(venueId,rawStr){const v=state.venues.find(x=>x.id===venueId);if(!v)return;const arr=String(rawStr||"").split(",").map(s=>s.trim()).filter(Boolean);v.specialists=arr.length>0?arr:["Standart"];panelSelectedSpecialist=v.specialists[0];saveSingleVenue(v);showToast(t("savedToast"));render();}
-function setVenueSlotQuota(venueId,dateStr,slotTime,specialist,val){const v=state.venues.find(x=>x.id===venueId);if(!v)return;const qKey=getSlotQuotaKey(v,dateStr,slotTime,specialist);v.slotQuotas=v.slotQuotas||{};v.slotQuotas[qKey]=Math.max(0,Number(val)||0);saveSingleVenue(v);showToast(t("savedToast"));render();}
+async function setVenueSlotQuota(venueId,dateStr,slotTime,specialist,val){const v=state.venues.find(x=>x.id===venueId);if(!v)return;const qKey=getSlotQuotaKey(v,dateStr,slotTime,specialist),num=Math.max(0,Number(val)||0);v.slotQuotas=v.slotQuotas||{};v.slotQuotas[qKey]=num;render();const{error}=await sb.rpc("set_slot_quota",{p_venue_id:venueId,p_key:qKey,p_value:num});if(error){reportWriteError(error);}else showToast(t("savedToast"));await fetchVenueById(venueId);scheduleRender();}
 function toggleVenueArea(venueId,area){const v=state.venues.find(x=>x.id===venueId);if(!v)return;v.closedAreas=v.closedAreas||[];if(v.closedAreas.includes(area))v.closedAreas=v.closedAreas.filter(a=>a!==area);else v.closedAreas.push(area);saveSingleVenue(v);render();}
 function updateBeachStock(venueId,idx,val){const v=state.venues.find(x=>x.id===venueId);if(!v||!v.menuItems||!v.menuItems[idx])return;v.menuItems[idx].stock=Math.max(0,Number(val)||0);saveSingleVenue(v);showToast(t("savedToast"));}
 function updateBoatCap(venueId,field,val){const v=state.venues.find(x=>x.id===venueId);if(!v)return;if(field==="total")v.capacityTotal=Math.max(0,Number(val)||0);saveSingleVenue(v);showToast(t("savedToast"));}
-function updateBoatDateBooked(venueId,dateStr,val){const v=state.venues.find(x=>x.id===venueId);if(!v)return;v.dailyBooked=v.dailyBooked||{};v.dailyBooked[dateStr]=Math.max(0,Number(val)||0);saveSingleVenue(v);showToast(t("savedToast"));}
+async function updateBoatDateBooked(venueId,dateStr,val){const v=state.venues.find(x=>x.id===venueId);if(!v)return;const num=Math.max(0,Number(val)||0);v.dailyBooked=v.dailyBooked||{};v.dailyBooked[dateStr]=num;const{error}=await sb.rpc("set_daily_booked",{p_venue_id:venueId,p_date:dateStr,p_value:num});if(error){reportWriteError(error);}else showToast(t("savedToast"));await fetchVenueById(venueId);scheduleRender();}
 function editMenuItem(venueId,idx,key,val){const v=state.venues.find(x=>x.id===venueId);if(!v||!v.menuItems||!v.menuItems[idx])return;v.menuItems[idx][key]=val;saveSingleVenue(v);showToast(t("savedToast"));}
 function removeMenuItem(venueId,idx){const v=state.venues.find(x=>x.id===venueId);if(!v||!Array.isArray(v.menuItems))return;v.menuItems.splice(idx,1);saveSingleVenue(v);render();}
 function addMenuItem(venueId){const v=state.venues.find(x=>x.id===venueId),name=(document.getElementById("new-item-name")?.value||"").trim(),price=(document.getElementById("new-item-price")?.value||"").trim();if(!v)return;if(!name||!price){showToast("Hizmet adı ve fiyat girin.");return;}v.menuItems=Array.isArray(v.menuItems)?v.menuItems:[];v.menuItems.push({id:"item_"+Date.now(),name,price,stock:10,image:state.newMenuItemImgData||""});state.newMenuItemImgData="";saveSingleVenue(v);showToast(t("savedToast"));render();}
-function saveVenueSettings(venueId){const v=state.venues.find(x=>x.id===venueId);if(!v)return;const rawPin=(document.getElementById("set-v-staff-pin")?.value||"").replace(/\D/g,"").slice(0,4);if(rawPin.length>0&&rawPin.length<4){showToast("Personel PIN kodu 4 rakam olmalıdır (veya boş bırakın).");return;}v.name=document.getElementById("set-v-name").value.trim()||v.name;v.city=document.getElementById("set-v-city").value;v.district=document.getElementById("set-v-dist").value.trim();v.whatsapp=formatWhatsAppNumber(document.getElementById("set-v-wa").value)||"905380942797";v.websiteUrl=normalizeExternalUrl(document.getElementById("set-v-web").value);v.instagramUrl=normalizeExternalUrl(document.getElementById("set-v-ig").value);const urlVal=document.getElementById("set-v-img").value.trim();if(urlVal)v.image=urlVal;v.bookingRule=document.getElementById("set-v-rule").value.trim();v.googleMapUrl=normalizeExternalUrl(document.getElementById("set-v-map").value);v.googleReviewsUrl=normalizeExternalUrl(document.getElementById("set-v-rev").value);v.description=document.getElementById("set-v-desc").value.trim();v.staffPin=rawPin;saveSingleVenue(v);showToast(t("savedToast"));render();}
+async function saveVenueSettings(venueId){const v=state.venues.find(x=>x.id===venueId);if(!v)return;const rawPin=(document.getElementById("set-v-staff-pin")?.value||"").replace(/\D/g,"").slice(0,4);if(rawPin.length>0&&rawPin.length<4){showToast("Personel PIN kodu 4 rakam olmalıdır (değiştirmeyecekseniz boş bırakın).");return;}v.name=document.getElementById("set-v-name").value.trim()||v.name;v.city=document.getElementById("set-v-city").value;v.district=document.getElementById("set-v-dist").value.trim();v.whatsapp=formatWhatsAppNumber(document.getElementById("set-v-wa").value)||"905380942797";v.websiteUrl=normalizeExternalUrl(document.getElementById("set-v-web").value);v.instagramUrl=normalizeExternalUrl(document.getElementById("set-v-ig").value);const urlVal=document.getElementById("set-v-img").value.trim();if(urlVal)v.image=urlVal;v.bookingRule=document.getElementById("set-v-rule").value.trim();v.googleMapUrl=normalizeExternalUrl(document.getElementById("set-v-map").value);v.googleReviewsUrl=normalizeExternalUrl(document.getElementById("set-v-rev").value);v.description=document.getElementById("set-v-desc").value.trim();await saveSingleVenue(v);if(rawPin.length===4){const{error}=await sb.rpc("set_staff_pin",{p_venue_id:v.id,p_pin:rawPin});if(error){reportWriteError(error);render();return;}v.hasStaffPin=true;}showToast(t("savedToast"));render();}
+async function removeStaffPin(venueId){const v=state.venues.find(x=>x.id===venueId);if(!v)return;if(!confirm("Personel PIN'i kaldırılsın mı? Açık personel oturumları kapanır."))return;const{error}=await sb.rpc("set_staff_pin",{p_venue_id:venueId,p_pin:""});if(error){reportWriteError(error);return;}v.hasStaffPin=false;showToast(t("savedToast"));render();}
 
 async function handleAdminNewVenuePhoto(fileInput){const file=fileInput.files&&fileInput.files[0];if(!file)return;try{state.admNewVenueImgData=await compressImageFile(file,640,0.68);showToast("Kapak fotoğrafı seçildi");render();}catch(e){}}
 async function handleAdminEditVenuePhoto(fileInput){const file=fileInput.files&&fileInput.files[0];if(!file)return;try{state.admEditVenueImgData=await compressImageFile(file,640,0.68);showToast("Yeni kapak fotoğrafı hazır");}catch(e){}}
@@ -2181,7 +2320,7 @@ function renderAdminPanel(){
 
   let content="";
   if(state.adminTab==="venues"){
-    content=`<div class="detail-layout-grid"><div class="panel-card"><div style="font-weight:700;color:var(--brand);margin-bottom:10px;">${t("addNewVenue")}</div><div class="form-group"><input type="text" id="adm-v-name" class="form-control" placeholder="İşletme / Mekan Adı" /></div><div style="background:var(--brand-dim);border:1px solid var(--brand-border);border-radius:12px;padding:10px;margin-bottom:14px;"><div style="font-size:11px;font-weight:700;color:var(--brand-dark);margin-bottom:8px;">🔐 İşletme Paneli Giriş Bilgileri (Otomatik Hesap Açılır)</div><div class="option-grid"><input type="email" id="adm-v-email" class="form-control" style="background:#FFFFFF;" placeholder="E-posta (mekan@yerin.co)" /><input type="text" id="adm-v-pass" class="form-control" style="background:#FFFFFF;" placeholder="Şifre (En az 6 hane)" /></div></div><div class="option-grid form-group"><select id="adm-v-city" class="form-control">${TURKEY_CITIES.slice(1).map(c=>`<option value="${c}">${c}</option>`).join("")}</select><input type="text" id="adm-v-dist" class="form-control" placeholder="İlçe / Semt (Örn: Konyaaltı, İzmit, Kadıköy)" /></div><div class="form-group"><label class="form-label">Kategori Seçin</label><select id="adm-v-cat" class="form-control">${cats.map(c=>`<option value="${escapeHtml(c.id)}">${escapeHtml(c.icon||'📌')} ${escapeHtml(c.name)}</option>`).join("")}</select></div><div class="form-group"><input type="text" id="adm-v-wa" class="form-control" value="905380942797" placeholder="WhatsApp Numarası" /></div><div class="option-grid form-group"><input type="url" id="adm-v-web" class="form-control" placeholder="Web Sitesi Linki (Opsiyonel)" /><input type="url" id="adm-v-ig" class="form-control" placeholder="Instagram Linki (Opsiyonel)" /></div><div class="form-group" style="display:flex;gap:8px;align-items:center;"><label class="upload-label-btn">📷 ${state.admNewVenueImgData?'✓ Kapak Seçildi':'Galeriden Kapak Seç'}<input type="file" accept="image/*" style="display:none;" onchange="handleAdminNewVenuePhoto(this)" /></label><input type="url" id="adm-v-img" class="form-control" placeholder="Veya Kapak URL" /></div><div class="option-grid form-group"><input type="url" id="adm-v-map" class="form-control" placeholder="Google Haritalar Linki" /><input type="url" id="adm-v-rev" class="form-control" placeholder="Google Yorumlar Direkt Linki" /></div><div class="form-group"><input type="text" id="adm-v-desc" class="form-control" placeholder="Kısa Açıklama" /></div><div style="background:var(--bg-elevated);border:1px solid var(--border-subtle);border-radius:12px;padding:10px 12px;margin-bottom:14px;"><div style="font-size:11px;font-weight:700;color:var(--brand-dark);margin-bottom:8px;">🎛 İşletmeye Tanımlanacak Modüller</div><label style="display:flex;align-items:center;gap:8px;font-size:12px;font-weight:600;margin-bottom:6px;cursor:pointer;"><input type="checkbox" id="adm-v-mod-board" checked style="width:16px;height:16px;accent-color:var(--brand);" /><span>📅 Genel Tablo Modülü Aktif</span></label><label style="display:flex;align-items:center;gap:8px;font-size:12px;font-weight:600;cursor:pointer;"><input type="checkbox" id="adm-v-mod-acc" checked style="width:16px;height:16px;accent-color:var(--brand);" /><span>💰 Kasa & Muhasebe Modülü Aktif</span></label></div><button class="btn-gold" ${state.creatingBizAuth?'disabled':''} onclick="adminCreateVenue()">${state.creatingBizAuth?'Hesap & İşletme Oluşturuluyor...':t("addNewVenue")}</button></div><div><div class="form-label" style="margin-bottom:10px;">Kayıtlı İşletmeler (${state.venues.length})</div>${state.venues.length===0?`<div class="panel-card" style="text-align:center;color:var(--text-muted);">Henüz kayıtlı işletme bulunmuyor.</div>`:''}${state.venues.map(v=>{const isActive=v.active!==false,isFeat=Boolean(v.featured),cMeta=getCategoryMeta(v.category);const vBookings=state.managedBookings.filter(b=>doesBookingBelongToVenue(b,v));const recent3=vBookings.slice(0,3);const hasBoard=(v.boardEnabled!==false),hasAcc=(v.accountingEnabled!==false);return`<div class="panel-card"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;"><div><div style="font-weight:700;">${isFeat?'★ ':''}${escapeHtml(v.name)}</div><div style="font-size:12px;color:var(--text-muted);">${escapeHtml(cMeta.icon||'')} ${escapeHtml(cMeta.name)} • ${escapeHtml(v.city||'Antalya')} / ${escapeHtml(v.district||'-')} • ${escapeHtml(v.ownerEmail||'-')}</div></div><span class="status-badge ${isActive?'status-approved':'status-rejected'}">${isActive?'Aktif':'Askıda'}</span></div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;"><button type="button" class="${hasBoard?'btn-success':'btn-danger'} btn-sm" style="padding:4px 9px;border-radius:14px;font-size:11px;cursor:pointer;" onclick="adminToggleVenueModule('${v.id}', 'boardEnabled')">📅 Genel Tablo: ${hasBoard?'Açık':'Kapalı'}</button><button type="button" class="${hasAcc?'btn-success':'btn-danger'} btn-sm" style="padding:4px 9px;border-radius:14px;font-size:11px;cursor:pointer;" onclick="adminToggleVenueModule('${v.id}', 'accountingEnabled')">💰 Muhasebe: ${hasAcc?'Açık':'Kapalı'}</button></div><div style="background:var(--bg-elevated);border-radius:10px;padding:8px 10px;margin:8px 0;font-size:12px;"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:${recent3.length>0?'6px':'0'};"><strong style="color:var(--brand);">📋 Rezervasyonlar (${vBookings.length})</strong><button type="button" class="btn-outline btn-sm" style="padding:3px 9px;font-size:11px;" onclick="viewAdminVenueBookings('${v.id}')">Tümünü Gör & Düzenle →</button></div>${recent3.length===0?`<div style="color:var(--text-muted);font-size:11px;">Henüz rezervasyon talebi yok.</div>`:recent3.map(rb=>`<div style="display:flex;justify-content:space-between;align-items:center;padding:4px 0;border-top:1px solid rgba(24,24,27,0.06);"><span><strong>${escapeHtml(rb.customerName)}</strong> • ${escapeHtml(rb.date)} ${escapeHtml(rb.time||'')}</span><span class="status-badge ${rb.status==='approved'?'status-approved':rb.status==='rejected'?'status-rejected':'status-pending'}" style="padding:2px 7px;font-size:10px;">${rb.status==='approved'?'Onaylı':rb.status==='rejected'?'İptal':'Bekliyor'}</span></div>`).join("")}</div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;"><button class="btn-outline btn-sm" style="flex:1;border-radius:8px;padding:7px;cursor:pointer;" onclick="openAdminEditModal('${v.id}')">✏️ Düzenle</button><button class="btn-outline btn-sm" style="flex:1;border-radius:8px;padding:7px;cursor:pointer;" onclick="adminToggleFeatured('${v.id}')">${isFeat?'Vitrinden Al':'★ Öne Çıkar'}</button><button class="${isActive?'btn-outline':'btn-success'} btn-sm" style="border-radius:8px;padding:7px 10px;cursor:pointer;" onclick="adminToggleVenueActive('${v.id}')">${isActive?'⏸':'▶'}</button><button class="btn-danger btn-sm" style="border-radius:8px;padding:7px 10px;cursor:pointer;" onclick="adminDeleteVenue('${v.id}')">🗑</button></div></div>`;}).join("")}</div></div>`;
+    content=`<div class="detail-layout-grid"><div class="panel-card"><div style="font-weight:700;color:var(--brand);margin-bottom:10px;">${t("addNewVenue")}</div><div class="form-group"><input type="text" id="adm-v-name" class="form-control" placeholder="İşletme / Mekan Adı" /></div><div style="background:var(--brand-dim);border:1px solid var(--brand-border);border-radius:12px;padding:10px;margin-bottom:14px;"><div style="font-size:11px;font-weight:700;color:var(--brand-dark);margin-bottom:8px;">🔐 İşletme Paneli Giriş Bilgileri (Otomatik Hesap Açılır)</div><label class="form-label" for="adm-v-email">İşletme giriş e-postası</label><input type="email" id="adm-v-email" class="form-control" style="background:#FFFFFF;margin-bottom:8px;" placeholder="ornek@mekan.com" autocomplete="off" /><label class="form-label" for="adm-v-pass">İşletme giriş şifresi (en az 6 karakter)</label><input type="text" id="adm-v-pass" class="form-control" style="background:#FFFFFF;" placeholder="Bu şifreyi işletme sahibine iletin" autocomplete="off" /><div style="font-size:11px;color:var(--text-muted);margin-top:6px;">İşletme sahibi bu e-posta ve şifreyle "İşletme Girişi" ekranından panele girer.</div></div><div class="option-grid form-group"><select id="adm-v-city" class="form-control">${TURKEY_CITIES.slice(1).map(c=>`<option value="${c}">${c}</option>`).join("")}</select><input type="text" id="adm-v-dist" class="form-control" placeholder="İlçe / Semt (Örn: Konyaaltı, İzmit, Kadıköy)" /></div><div class="form-group"><label class="form-label">Kategori Seçin</label><select id="adm-v-cat" class="form-control">${cats.map(c=>`<option value="${escapeHtml(c.id)}">${escapeHtml(c.icon||'📌')} ${escapeHtml(c.name)}</option>`).join("")}</select></div><div class="form-group"><input type="text" id="adm-v-wa" class="form-control" value="905380942797" placeholder="WhatsApp Numarası" /></div><div class="option-grid form-group"><input type="url" id="adm-v-web" class="form-control" placeholder="Web Sitesi Linki (Opsiyonel)" /><input type="url" id="adm-v-ig" class="form-control" placeholder="Instagram Linki (Opsiyonel)" /></div><div class="form-group" style="display:flex;gap:8px;align-items:center;"><label class="upload-label-btn">📷 ${state.admNewVenueImgData?'✓ Kapak Seçildi':'Galeriden Kapak Seç'}<input type="file" accept="image/*" style="display:none;" onchange="handleAdminNewVenuePhoto(this)" /></label><input type="url" id="adm-v-img" class="form-control" placeholder="Veya Kapak URL" /></div><div class="option-grid form-group"><input type="url" id="adm-v-map" class="form-control" placeholder="Google Haritalar Linki" /><input type="url" id="adm-v-rev" class="form-control" placeholder="Google Yorumlar Direkt Linki" /></div><div class="form-group"><input type="text" id="adm-v-desc" class="form-control" placeholder="Kısa Açıklama" /></div><div style="background:var(--bg-elevated);border:1px solid var(--border-subtle);border-radius:12px;padding:10px 12px;margin-bottom:14px;"><div style="font-size:11px;font-weight:700;color:var(--brand-dark);margin-bottom:8px;">🎛 İşletmeye Tanımlanacak Modüller</div><label style="display:flex;align-items:center;gap:8px;font-size:12px;font-weight:600;margin-bottom:6px;cursor:pointer;"><input type="checkbox" id="adm-v-mod-board" checked style="width:16px;height:16px;accent-color:var(--brand);" /><span>📅 Genel Tablo Modülü Aktif</span></label><label style="display:flex;align-items:center;gap:8px;font-size:12px;font-weight:600;cursor:pointer;"><input type="checkbox" id="adm-v-mod-acc" checked style="width:16px;height:16px;accent-color:var(--brand);" /><span>💰 Kasa & Muhasebe Modülü Aktif</span></label></div><button class="btn-gold" ${state.creatingBizAuth?'disabled':''} onclick="adminCreateVenue()">${state.creatingBizAuth?'Hesap & İşletme Oluşturuluyor...':t("addNewVenue")}</button></div><div><div class="form-label" style="margin-bottom:10px;">Kayıtlı İşletmeler (${state.venues.length})</div>${state.venues.length===0?`<div class="panel-card" style="text-align:center;color:var(--text-muted);">Henüz kayıtlı işletme bulunmuyor.</div>`:''}${state.venues.map(v=>{const isActive=v.active!==false,isFeat=Boolean(v.featured),cMeta=getCategoryMeta(v.category);const vBookings=state.managedBookings.filter(b=>doesBookingBelongToVenue(b,v));const recent3=vBookings.slice(0,3);const hasBoard=(v.boardEnabled!==false),hasAcc=(v.accountingEnabled!==false);return`<div class="panel-card"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;"><div><div style="font-weight:700;">${isFeat?'★ ':''}${escapeHtml(v.name)}</div><div style="font-size:12px;color:var(--text-muted);">${escapeHtml(cMeta.icon||'')} ${escapeHtml(cMeta.name)} • ${escapeHtml(v.city||'Antalya')} / ${escapeHtml(v.district||'-')} • ${escapeHtml(v.ownerEmail||'-')}</div></div><span class="status-badge ${isActive?'status-approved':'status-rejected'}">${isActive?'Aktif':'Askıda'}</span></div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;"><button type="button" class="${hasBoard?'btn-success':'btn-danger'} btn-sm" style="padding:4px 9px;border-radius:14px;font-size:11px;cursor:pointer;" onclick="adminToggleVenueModule('${v.id}', 'boardEnabled')">📅 Genel Tablo: ${hasBoard?'Açık':'Kapalı'}</button><button type="button" class="${hasAcc?'btn-success':'btn-danger'} btn-sm" style="padding:4px 9px;border-radius:14px;font-size:11px;cursor:pointer;" onclick="adminToggleVenueModule('${v.id}', 'accountingEnabled')">💰 Muhasebe: ${hasAcc?'Açık':'Kapalı'}</button></div><div style="background:var(--bg-elevated);border-radius:10px;padding:8px 10px;margin:8px 0;font-size:12px;"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:${recent3.length>0?'6px':'0'};"><strong style="color:var(--brand);">📋 Rezervasyonlar (${vBookings.length})</strong><button type="button" class="btn-outline btn-sm" style="padding:3px 9px;font-size:11px;" onclick="viewAdminVenueBookings('${v.id}')">Tümünü Gör & Düzenle →</button></div>${recent3.length===0?`<div style="color:var(--text-muted);font-size:11px;">Henüz rezervasyon talebi yok.</div>`:recent3.map(rb=>`<div style="display:flex;justify-content:space-between;align-items:center;padding:4px 0;border-top:1px solid rgba(24,24,27,0.06);"><span><strong>${escapeHtml(rb.customerName)}</strong> • ${escapeHtml(rb.date)} ${escapeHtml(rb.time||'')}</span><span class="status-badge ${rb.status==='approved'?'status-approved':rb.status==='rejected'?'status-rejected':'status-pending'}" style="padding:2px 7px;font-size:10px;">${rb.status==='approved'?'Onaylı':rb.status==='rejected'?'İptal':'Bekliyor'}</span></div>`).join("")}</div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;"><button class="btn-outline btn-sm" style="flex:1;border-radius:8px;padding:7px;cursor:pointer;" onclick="openAdminEditModal('${v.id}')">✏️ Düzenle</button><button class="btn-outline btn-sm" style="flex:1;border-radius:8px;padding:7px;cursor:pointer;" onclick="adminToggleFeatured('${v.id}')">${isFeat?'Vitrinden Al':'★ Öne Çıkar'}</button><button class="${isActive?'btn-outline':'btn-success'} btn-sm" style="border-radius:8px;padding:7px 10px;cursor:pointer;" onclick="adminToggleVenueActive('${v.id}')">${isActive?'⏸':'▶'}</button><button class="btn-danger btn-sm" style="border-radius:8px;padding:7px 10px;cursor:pointer;" onclick="adminDeleteVenue('${v.id}')">🗑</button></div></div>`;}).join("")}</div></div>`;
   }else if(state.adminTab==="categories"){
     const flowNames={nail:"Saat + Uzman/Saha/Birim (Berber, Halı Saha, Bakım)",restaurant:"Saat + Masa/Bölüm + Kişi Sayısı (Restoran, Kafe)",beach:"Günlük Paket / Kontenjan (Beach Club, Loca, Etkinlik)",boat:"Toplam Kapasite + Transfer (Tekne, Tur)"};
     content=`<div class="detail-layout-grid"><div class="panel-card"><div style="font-weight:700;color:var(--brand);margin-bottom:10px;">+ Yeni Kategori Oluştur</div><div style="font-size:12px;color:var(--text-muted);margin-bottom:12px;line-height:1.45;">Buradan eklediğiniz kategori işletme ekleme listesine gelir. İçinde aktif en az 1 işletme olduğunda ana vitrinde otomatik görünür.</div><div style="display:flex;gap:8px;" class="form-group"><input type="text" id="adm-cat-icon" class="form-control" style="width:72px;text-align:center;font-size:18px;" value="⚽" placeholder="İkon" /><input type="text" id="adm-cat-name" class="form-control" placeholder="Kategori Adı (Örn: Halı Saha, Berber)" /></div><div class="form-group"><label class="form-label">Rezervasyon Akış Tipi</label><select id="adm-cat-flow" class="form-control"><option value="nail">Saat + Uzman / Saha / Birim (Berber, Halı Saha, Bakım)</option><option value="restaurant">Saat + Masa / Bölüm + Kişi (Restoran, Kafe)</option><option value="beach">Günlük Paket / Kontenjan (Beach Club, Loca)</option><option value="boat">Toplam Kapasite + Transfer (Tekne, Tur)</option></select></div><button class="btn-gold" onclick="adminAddCategory()">+ Kategoriyi Ekle</button></div><div><div class="form-label" style="margin-bottom:10px;">Tanımlı Kategoriler (${cats.length})</div>${cats.map(c=>{const count=state.venues.filter(v=>v.category===c.id&&v.active!==false).length;return`<div class="panel-card" style="display:flex;justify-content:space-between;align-items:center;gap:10px;"><div><div style="font-weight:700;font-size:15px;">${escapeHtml(c.icon||'📌')} ${escapeHtml(c.name)} <span style="font-size:11px;color:${count>0?'var(--success)':'var(--text-muted)'};">(${count} aktif işletme — ${count>0?'Vitrinde Görünür':'Gizli'})</span></div><div style="font-size:11px;color:var(--text-muted);margin-top:3px;">${escapeHtml(flowNames[c.flowType]||c.flowType)}</div></div><button class="btn-danger btn-sm" style="border-radius:8px;padding:7px 10px;cursor:pointer;" onclick="adminRemoveCategory('${jsAttr(c.id)}')">🗑</button></div>`;}).join("")}</div></div>`;
@@ -2192,11 +2331,11 @@ function renderAdminPanel(){
     const filteredBookings=state.adminVenueFilter==="all"?state.managedBookings:state.managedBookings.filter(b=>targetFilterVenue?doesBookingBelongToVenue(b,targetFilterVenue):(b.venueId===state.adminVenueFilter));
     content=`<div class="cmd-toolbar"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;"><span style="font-size:12px;font-weight:700;color:var(--brand);">İşletme Filtresi:</span><select class="form-control" style="width:auto;padding:7px 12px;font-size:13px;" onchange="state.adminVenueFilter=this.value; render();"><option value="all" ${state.adminVenueFilter==='all'?'selected':''}>Tüm İşletmeler (${state.managedBookings.length})</option>${state.venues.map(vn=>`<option value="${vn.id}" ${state.adminVenueFilter===vn.id?'selected':''}>${escapeHtml(vn.name)} (${state.managedBookings.filter(x=>doesBookingBelongToVenue(x,vn)).length})</option>`).join("")}</select></div><button class="btn-danger btn-sm" style="border-radius:8px;padding:7px 12px;cursor:pointer;" onclick="adminPurgeAllPast()">🗑 ${t("deletePast")}</button></div>${filteredBookings.length===0?`<div class="panel-card" style="text-align:center;color:var(--text-muted);">${t("noBookings")}</div>`:`<div class="cards-grid-responsive">${filteredBookings.map(b=>`<div class="panel-card" style="margin-bottom:0;display:flex;flex-direction:column;justify-content:space-between;gap:8px;"><div><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;"><span style="font-size:11px;font-weight:700;color:var(--brand);">${escapeHtml(b.venueName)}</span><span class="status-badge ${b.status==='approved'?'status-approved':b.status==='rejected'?'status-rejected':'status-pending'}">${b.status==='approved'?t("statusApproved"):b.status==='rejected'?t("statusRejected"):t("statusPending")}</span></div><div style="font-weight:700;font-size:14px;">${escapeHtml(b.customerName)} <span style="font-family:monospace;font-size:11px;color:var(--text-muted);">(${escapeHtml(b.passCode||'-')})</span></div><div style="font-size:12px;color:var(--text-muted);margin-top:3px;">${escapeHtml(b.summary)}</div></div><div style="display:flex;gap:6px;flex-wrap:wrap;padding-top:8px;border-top:1px solid var(--border-subtle);">${b.status!=='approved'?`<button class="btn-success btn-sm" style="border-radius:8px;padding:6px 10px;cursor:pointer;" onclick="updateBookingStatus('${b.id}', 'approved')">✓ Onayla</button>`:''}<button class="btn-outline btn-sm" style="flex:1;border-radius:8px;padding:6px 10px;cursor:pointer;" onclick="openAdminEditBookingModal('${b.id}')">✏️ Düzenle</button><button class="btn-danger btn-sm" style="border-radius:8px;padding:6px 10px;cursor:pointer;" onclick="bizDeleteSingleBooking('${b.id}')">🗑</button></div></div>`).join("")}</div>`}`;
   }
-  return`<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;"><div><div style="font-size:11px;color:var(--brand);font-weight:700;">SİSTEM YÖNETİMİ</div><div style="font-size:20px;font-weight:700;">yerin.co Kontrol Merkezi</div></div><button class="btn-outline btn-sm" onclick="logoutAuth()">${t("logout")}</button></div>${adminTestToolbarHtml}<div class="stat-grid"><div class="stat-box"><div class="stat-num">${activeCount}</div><div class="stat-lbl">Aktif İşletme</div></div><div class="stat-box"><div class="stat-num">${totalBookings}</div><div class="stat-lbl">Toplam Talep</div></div><div class="stat-box"><div class="stat-num">${approvedBookings}</div><div class="stat-lbl">Onaylı</div></div></div><div class="sub-tabs"><button class="sub-tab ${state.adminTab==='venues'?'active':''}" onclick="state.adminTab='venues'; render();">İşletme & Abonelik</button><button class="sub-tab ${state.adminTab==='categories'?'active':''}" onclick="state.adminTab='categories'; render();">Kategoriler (${cats.length})</button><button class="sub-tab ${state.adminTab==='areas'?'active':''}" onclick="state.adminTab='areas'; render();">Bölümler (${areasList.length})</button><button class="sub-tab ${state.adminTab==='allBookings'?'active':''}" onclick="state.adminTab='allBookings'; render();">Tüm Talepler & Düzenleme (${totalBookings})</button><button class="sub-tab ${state.adminTab==='telemetry'?'active':''}" onclick="state.adminTab='telemetry'; fetchAdminTelemetryEvents().then(()=>render()); render();">📊 Veri & Talep Radarı</button></div>${state.adminTab==='telemetry'?renderAdminTelemetryTab():content}`;
+  return`<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;"><div><div style="font-size:11px;color:var(--brand);font-weight:700;">SİSTEM YÖNETİMİ</div><div style="font-size:20px;font-weight:700;">yerin.co Kontrol Merkezi</div></div><button class="btn-outline btn-sm" onclick="logoutAuth()">${t("logout")}</button></div>${adminTestToolbarHtml}<div class="stat-grid"><div class="stat-box"><div class="stat-num">${activeCount}</div><div class="stat-lbl">Aktif İşletme</div></div><div class="stat-box"><div class="stat-num">${totalBookings}</div><div class="stat-lbl">Toplam Talep</div></div><div class="stat-box"><div class="stat-num">${approvedBookings}</div><div class="stat-lbl">Onaylı</div></div></div><div class="sub-tabs"><button class="sub-tab ${state.adminTab==='venues'?'active':''}" onclick="state.adminTab='venues'; render();">İşletme & Abonelik</button><button class="sub-tab ${state.adminTab==='categories'?'active':''}" onclick="state.adminTab='categories'; render();">Kategoriler (${cats.length})</button><button class="sub-tab ${state.adminTab==='areas'?'active':''}" onclick="state.adminTab='areas'; render();">Bölümler (${areasList.length})</button><button class="sub-tab ${state.adminTab==='allBookings'?'active':''}" onclick="state.adminTab='allBookings'; render();">Tüm Talepler & Düzenleme (${totalBookings})</button><button class="sub-tab ${state.adminTab==='telemetry'?'active':''}" onclick="state.adminTab='telemetry'; fetchAdminTelemetryEvents().then(()=>render()); render();">📊 Veri & Talep Radarı</button><button class="sub-tab ${state.adminTab==='import'?'active':''}" onclick="state.adminTab='import'; render();">📥 Firebase Aktarımı</button></div>${state.adminTab==='telemetry'?renderAdminTelemetryTab():state.adminTab==='import'?renderAdminImportTab():content}`;
 }
 
-function openAdminEditModal(venueId){const v=state.venues.find(x=>x.id===venueId);if(!v)return;const cats=state.categories||DEFAULT_CATEGORIES;state.admEditVenueImgData="";const displayRevUrl=(v.googleReviewsUrl&&!v.googleReviewsUrl.includes("google.com/search?q="))?v.googleReviewsUrl:"";document.getElementById("modal-root").innerHTML=`<div class="modal-backdrop" onclick="if(event.target===this) closeModal()"><div class="modal-box"><div style="font-size:17px;font-weight:700;color:var(--brand);margin-bottom:12px;">İşletme Düzenle: ${escapeHtml(v.name)}</div><div class="form-group"><label class="form-label">İşletme Adı</label><input type="text" id="edit-adm-name" class="form-control" value="${escapeHtml(v.name)}" /></div><div class="form-group"><label class="form-label">Kategori</label><select id="edit-adm-cat" class="form-control">${cats.map(c=>`<option value="${escapeHtml(c.id)}" ${v.category===c.id?'selected':''}>${escapeHtml(c.icon||'📌')} ${escapeHtml(c.name)}</option>`).join("")}</select></div><div class="option-grid form-group"><div><label class="form-label">Şehir</label><select id="edit-adm-city" class="form-control">${TURKEY_CITIES.slice(1).map(c=>`<option value="${c}" ${(v.city||'Antalya')===c?'selected':''}>${c}</option>`).join("")}</select></div><div><label class="form-label">İlçe / Semt</label><input type="text" id="edit-adm-dist" class="form-control" value="${escapeHtml(v.district||'')}" /></div></div><div class="form-group"><label class="form-label">Yetkili İşletme E-postası</label><input type="email" id="edit-adm-email" class="form-control" value="${escapeHtml(v.ownerEmail||'')}" /></div><div class="form-group"><label class="form-label">WhatsApp Numarası</label><input type="text" id="edit-adm-wa" class="form-control" value="${escapeHtml(v.whatsapp||'')}" /></div><div class="option-grid form-group"><div><label class="form-label">Web Sitesi Linki</label><input type="url" id="edit-adm-web" class="form-control" value="${escapeHtml(v.websiteUrl||'')}" /></div><div><label class="form-label">Instagram Linki</label><input type="url" id="edit-adm-ig" class="form-control" value="${escapeHtml(v.instagramUrl||'')}" /></div></div><div class="option-grid form-group"><div><label class="form-label">Google Haritalar Linki</label><input type="url" id="edit-adm-map" class="form-control" value="${escapeHtml(v.googleMapUrl||'')}" /></div><div><label class="form-label">Google Yorumlar Linki</label><input type="url" id="edit-adm-rev" class="form-control" value="${escapeHtml(displayRevUrl)}" /></div></div><div class="form-group"><label class="form-label">Kapak Görseli</label><div style="margin-bottom:6px;"><label class="upload-label-btn">📷 Galeriden Kapak Seç<input type="file" accept="image/*" style="display:none;" onchange="handleAdminEditVenuePhoto(this)" /></label></div><input type="url" id="edit-adm-img" class="form-control" value="${escapeHtml(String(v.image||'').startsWith('data:')?'':(v.image||''))}" placeholder="Veya URL girin" /></div><div class="form-group"><label class="form-label">Açıklama</label><textarea id="edit-adm-desc" rows="2" class="form-control">${escapeHtml(v.description||'')}</textarea></div><div style="background:var(--bg-elevated);border:1px solid var(--border-subtle);border-radius:12px;padding:10px 12px;margin-bottom:14px;"><div style="font-size:11px;font-weight:700;color:var(--brand-dark);margin-bottom:8px;">🎛 Modül Yetkileri (Aç / Kapat)</div><label style="display:flex;align-items:center;gap:8px;font-size:12px;font-weight:600;margin-bottom:6px;cursor:pointer;"><input type="checkbox" id="edit-adm-mod-board" ${v.boardEnabled!==false?'checked':''} style="width:16px;height:16px;accent-color:var(--brand);" /><span>📅 Genel Tablo Modülü Aktif</span></label><label style="display:flex;align-items:center;gap:8px;font-size:12px;font-weight:600;cursor:pointer;"><input type="checkbox" id="edit-adm-mod-acc" ${v.accountingEnabled!==false?'checked':''} style="width:16px;height:16px;accent-color:var(--brand);" /><span>💰 Kasa & Muhasebe Modülü Aktif</span></label></div><div style="display:flex;gap:8px;"><button class="btn-outline" style="flex:1;" onclick="closeModal()">Vazgeç</button><button class="btn-gold" style="flex:2;" onclick="saveAdminVenueEdit('${v.id}')">Kaydet</button></div></div></div>`;}
-function saveAdminVenueEdit(venueId){const v=state.venues.find(x=>x.id===venueId);if(!v)return;v.name=document.getElementById("edit-adm-name").value.trim()||v.name;v.category=document.getElementById("edit-adm-cat").value||v.category;v.city=document.getElementById("edit-adm-city").value;v.district=document.getElementById("edit-adm-dist").value.trim();v.ownerEmail=document.getElementById("edit-adm-email").value.trim().toLowerCase();v.whatsapp=formatWhatsAppNumber(document.getElementById("edit-adm-wa").value)||"905380942797";v.websiteUrl=normalizeExternalUrl(document.getElementById("edit-adm-web").value);v.instagramUrl=normalizeExternalUrl(document.getElementById("edit-adm-ig").value);v.googleMapUrl=normalizeExternalUrl(document.getElementById("edit-adm-map").value);v.googleReviewsUrl=normalizeExternalUrl(document.getElementById("edit-adm-rev").value);const urlImg=document.getElementById("edit-adm-img").value.trim();if(state.admEditVenueImgData)v.image=state.admEditVenueImgData;else if(urlImg)v.image=urlImg;state.admEditVenueImgData="";v.description=document.getElementById("edit-adm-desc").value.trim();v.boardEnabled=Boolean(document.getElementById("edit-adm-mod-board")?.checked);v.accountingEnabled=Boolean(document.getElementById("edit-adm-mod-acc")?.checked);saveSingleVenue(v);closeModal();showToast(t("savedToast"));render();}
+function openAdminEditModal(venueId){const v=state.venues.find(x=>x.id===venueId);if(!v)return;const cats=state.categories||DEFAULT_CATEGORIES;state.admEditVenueImgData="";const displayRevUrl=(v.googleReviewsUrl&&!v.googleReviewsUrl.includes("google.com/search?q="))?v.googleReviewsUrl:"";document.getElementById("modal-root").innerHTML=`<div class="modal-backdrop" onclick="if(event.target===this) closeModal()"><div class="modal-box"><div style="font-size:17px;font-weight:700;color:var(--brand);margin-bottom:12px;">İşletme Düzenle: ${escapeHtml(v.name)}</div><div class="form-group"><label class="form-label">İşletme Adı</label><input type="text" id="edit-adm-name" class="form-control" value="${escapeHtml(v.name)}" /></div><div class="form-group"><label class="form-label">Kategori</label><select id="edit-adm-cat" class="form-control">${cats.map(c=>`<option value="${escapeHtml(c.id)}" ${v.category===c.id?'selected':''}>${escapeHtml(c.icon||'📌')} ${escapeHtml(c.name)}</option>`).join("")}</select></div><div class="option-grid form-group"><div><label class="form-label">Şehir</label><select id="edit-adm-city" class="form-control">${TURKEY_CITIES.slice(1).map(c=>`<option value="${c}" ${(v.city||'Antalya')===c?'selected':''}>${c}</option>`).join("")}</select></div><div><label class="form-label">İlçe / Semt</label><input type="text" id="edit-adm-dist" class="form-control" value="${escapeHtml(v.district||'')}" /></div></div><div class="form-group"><label class="form-label">Yetkili İşletme E-postası</label><input type="email" id="edit-adm-email" class="form-control" value="${escapeHtml(v.ownerEmail||'')}" /><input type="text" id="edit-adm-pass" class="form-control" style="margin-top:6px;" autocomplete="off" placeholder="Yeni şifre (değiştirmeyecekseniz boş bırakın, en az 6 karakter)" /><div style="font-size:11px;color:var(--text-muted);margin-top:4px;">E-posta değişirse veya şifre yazılırsa işletmenin giriş hesabı güncellenir.</div></div><div class="form-group"><label class="form-label">WhatsApp Numarası</label><input type="text" id="edit-adm-wa" class="form-control" value="${escapeHtml(v.whatsapp||'')}" /></div><div class="option-grid form-group"><div><label class="form-label">Web Sitesi Linki</label><input type="url" id="edit-adm-web" class="form-control" value="${escapeHtml(v.websiteUrl||'')}" /></div><div><label class="form-label">Instagram Linki</label><input type="url" id="edit-adm-ig" class="form-control" value="${escapeHtml(v.instagramUrl||'')}" /></div></div><div class="option-grid form-group"><div><label class="form-label">Google Haritalar Linki</label><input type="url" id="edit-adm-map" class="form-control" value="${escapeHtml(v.googleMapUrl||'')}" /></div><div><label class="form-label">Google Yorumlar Linki</label><input type="url" id="edit-adm-rev" class="form-control" value="${escapeHtml(displayRevUrl)}" /></div></div><div class="form-group"><label class="form-label">Kapak Görseli</label><div style="margin-bottom:6px;"><label class="upload-label-btn">📷 Galeriden Kapak Seç<input type="file" accept="image/*" style="display:none;" onchange="handleAdminEditVenuePhoto(this)" /></label></div><input type="url" id="edit-adm-img" class="form-control" value="${escapeHtml(String(v.image||'').startsWith('data:')?'':(v.image||''))}" placeholder="Veya URL girin" /></div><div class="form-group"><label class="form-label">Açıklama</label><textarea id="edit-adm-desc" rows="2" class="form-control">${escapeHtml(v.description||'')}</textarea></div><div style="background:var(--bg-elevated);border:1px solid var(--border-subtle);border-radius:12px;padding:10px 12px;margin-bottom:14px;"><div style="font-size:11px;font-weight:700;color:var(--brand-dark);margin-bottom:8px;">🎛 Modül Yetkileri (Aç / Kapat)</div><label style="display:flex;align-items:center;gap:8px;font-size:12px;font-weight:600;margin-bottom:6px;cursor:pointer;"><input type="checkbox" id="edit-adm-mod-board" ${v.boardEnabled!==false?'checked':''} style="width:16px;height:16px;accent-color:var(--brand);" /><span>📅 Genel Tablo Modülü Aktif</span></label><label style="display:flex;align-items:center;gap:8px;font-size:12px;font-weight:600;cursor:pointer;"><input type="checkbox" id="edit-adm-mod-acc" ${v.accountingEnabled!==false?'checked':''} style="width:16px;height:16px;accent-color:var(--brand);" /><span>💰 Kasa & Muhasebe Modülü Aktif</span></label></div><div style="display:flex;gap:8px;"><button class="btn-outline" style="flex:1;" onclick="closeModal()">Vazgeç</button><button class="btn-gold" style="flex:2;" onclick="saveAdminVenueEdit('${v.id}')">Kaydet</button></div></div></div>`;}
+async function saveAdminVenueEdit(venueId){const v=state.venues.find(x=>x.id===venueId);if(!v)return;const newEmail=document.getElementById("edit-adm-email").value.trim().toLowerCase(),newPass=(document.getElementById("edit-adm-pass")?.value||"").trim(),oldEmail=String(v.ownerEmail||"").toLowerCase();if(newEmail&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(newEmail)){showToast("Geçerli bir e-posta girin.");return;}if(newPass&&newPass.length<6){showToast("Şifre en az 6 karakter olmalıdır.");return;}v.name=document.getElementById("edit-adm-name").value.trim()||v.name;v.category=document.getElementById("edit-adm-cat").value||v.category;v.city=document.getElementById("edit-adm-city").value;v.district=document.getElementById("edit-adm-dist").value.trim();v.whatsapp=formatWhatsAppNumber(document.getElementById("edit-adm-wa").value)||"905380942797";v.websiteUrl=normalizeExternalUrl(document.getElementById("edit-adm-web").value);v.instagramUrl=normalizeExternalUrl(document.getElementById("edit-adm-ig").value);v.googleMapUrl=normalizeExternalUrl(document.getElementById("edit-adm-map").value);v.googleReviewsUrl=normalizeExternalUrl(document.getElementById("edit-adm-rev").value);const urlImg=document.getElementById("edit-adm-img").value.trim();if(state.admEditVenueImgData)v.image=state.admEditVenueImgData;else if(urlImg)v.image=urlImg;state.admEditVenueImgData="";v.description=document.getElementById("edit-adm-desc").value.trim();v.boardEnabled=Boolean(document.getElementById("edit-adm-mod-board")?.checked);v.accountingEnabled=Boolean(document.getElementById("edit-adm-mod-acc")?.checked);await saveSingleVenue(v);if(newEmail&&(newEmail!==oldEmail||newPass)){const res=await adminLinkOwnerAccount(v.id,newEmail,newPass);if(!res.ok){showToast(res.msg);return;}}else if(!newEmail&&oldEmail){await adminUnlinkOwner(v.id);}closeModal();showToast(t("savedToast"));render();}
 function adminToggleVenueModule(id,modKey){const v=state.venues.find(x=>x.id===id);if(!v)return;v[modKey]=(v[modKey]===false)?true:false;saveSingleVenue(v);showToast(t("savedToast"));render();}
 function adminToggleFeatured(id){const v=state.venues.find(x=>x.id===id);if(!v)return;v.featured=!v.featured;saveSingleVenue(v);showToast(t("savedToast"));render();}
 function adminToggleVenueActive(id){const v=state.venues.find(x=>x.id===id);if(!v)return;v.active=v.active===false?true:false;saveSingleVenue(v);showToast(t("savedToast"));render();}
@@ -2222,32 +2361,187 @@ async function adminCreateVenue(){
   if(ownerEmail&&ownerPass&&ownerPass.length<6){showToast("Şifre en az 6 karakter olmalıdır.");return;}
   if(ownerEmail&&state.venues.some(x=>(x.ownerEmail||"").toLowerCase()===ownerEmail)){showToast("Bu e-posta zaten başka bir işletmeye tanımlı.");return;}
 
-  let authNote="";
-  if(ownerEmail&&ownerPass){
-    state.creatingBizAuth=true;
-    render();
-    const res=await createBusinessAuthUserSilently(ownerEmail,ownerPass);
-    state.creatingBizAuth=false;
-    if(!res.ok){
-      render();
-      showToast("Hesap hatası: "+res.msg);
-      return;
-    }
-    authNote=res.created?" • Giriş hesabı otomatik açıldı!":" • Mevcut e-posta hesabına bağlandı!";
-  }
-
+  if(ownerEmail&&state.currentUser&&String(state.currentUser.email||"").toLowerCase()===ownerEmail){showToast("Yönetici e-postası işletmeye bağlanamaz.");return;}
   const catMeta=getCategoryMeta(category),flow=catMeta.flowType||"nail";
   const defaultImages={restaurant:"https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=900&q=80",nail:"https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?auto=format&fit=crop&w=900&q=80",beach:"https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=900&q=80",boat:"https://images.unsplash.com/photo-1567899378494-47b22a2ae96a?auto=format&fit=crop&w=900&q=80"},finalCover=state.admNewVenueImgData||customImg||defaultImages[flow]||defaultImages.nail;
   state.admNewVenueImgData="";
   const halfHourSlotsNail=["10:00","10:30","11:00","11:30","12:00","12:30","13:00","13:30","14:00","14:30","15:00","15:30","16:00","16:30","17:00","17:30","18:00","18:30","19:00","19:30","20:00"];
   const halfHourSlotsRest=["17:00","17:30","18:00","18:30","19:00","19:30","20:00","20:30","21:00","21:30","22:00","22:30","23:00"];
-  const newVenue={id:"v_"+Date.now(),name,ownerEmail,category,city,district,whatsapp,websiteUrl,instagramUrl,active:true,featured:false,transferEnabled:true,boardEnabled,accountingEnabled,staffPin:"",image:finalCover,voucherImage:"",bookingRule:"",guestNotes:{},accounting:{ledger:[],cari:[],staff:[]},description,googleMapUrl,googleReviewsUrl,ratingSum:5.0,ratingCount:1,defaultSlotQuota:flow==="nail"?1:5,slotQuotas:{},closedDates:[],closedAreas:[],dailySold:{},dailyBooked:{},timeSlots:flow==="nail"?halfHourSlotsNail:halfHourSlotsRest,areas:["Teras","İç Mekan","Açık Bahçe"],specialists:["1. Birim / Uzman","2. Birim / Uzman","Fark Etmez"],capacityTotal:50,menuItems:[{id:"m_"+Date.now(),name:"Standart Rezervasyon / Hizmet",price:"750 TL",stock:20,image:""}]};
-  saveSingleVenue(newVenue);
-  showToast(t("savedToast")+authNote);
+  const newVenue={id:"v_"+Date.now()+Math.random().toString(36).slice(2,6),name,category,city,district,whatsapp,websiteUrl,instagramUrl,active:true,featured:false,transferEnabled:true,boardEnabled,accountingEnabled,image:finalCover,voucherImage:"",bookingRule:"",description,googleMapUrl,googleReviewsUrl,ratingSum:5.0,ratingCount:1,defaultSlotQuota:flow==="nail"?1:5,slotQuotas:{},closedDates:[],closedAreas:[],dailySold:{},dailyBooked:{},timeSlots:flow==="nail"?halfHourSlotsNail:halfHourSlotsRest,areas:["Teras","İç Mekan","Açık Bahçe"],specialists:["1. Birim / Uzman","2. Birim / Uzman","Fark Etmez"],capacityTotal:50,menuItems:[{id:"m_"+Date.now(),name:"Standart Rezervasyon / Hizmet",price:"750 TL",stock:20,image:""}]};
+  state.creatingBizAuth=true;render();
+  try{
+    const{data:row,error}=await sb.from("venues").insert(venueToRow(newVenue)).select().single();
+    if(error)throw error;
+    upsertVenueFromRow(row);
+    const{data:priv,error:privErr}=await sb.from("venue_private").insert({venue_id:row.id}).select().single();
+    if(privErr)throw privErr;
+    serverPrivRows[row.id]=cloneRow(priv);mergePrivIntoVenue(state.venues.find(x=>x.id===row.id),priv);
+    cacheVenues();
+    let authNote="";
+    if(ownerEmail){
+      const res=await adminLinkOwnerAccount(row.id,ownerEmail,ownerPass);
+      if(!res.ok){state.creatingBizAuth=false;render();showToast("İşletme eklendi ama giriş hesabı bağlanamadı: "+res.msg);return;}
+      authNote=res.created?" • Giriş hesabı otomatik açıldı!":" • Mevcut e-posta hesabına bağlandı!";
+    }
+    state.creatingBizAuth=false;
+    showToast(t("savedToast")+authNote);
+  }catch(err){state.creatingBizAuth=false;reportWriteError(err);}
   render();
 }
-function adminDeleteVenue(id){state.venues=state.venues.filter(v=>v.id!==id);localStorage.setItem(STORAGE_KEY_VENUES,JSON.stringify(state.venues));if(useFirestore&&db)db.collection("venues").doc(id).delete().catch(()=>{});state.managedBookings.filter(b=>b.venueId===id).forEach(b=>deleteBookingById(b.id));showToast(t("savedToast"));render();}
-function adminPurgeAllPast(){const toRemove=state.managedBookings.filter(b=>b.status==="rejected"||b.rated||isBookingPastOrCompleted(b));if(toRemove.length===0){showToast("Silinecek geçmiş rezervasyon bulunamadı.");return;}toRemove.forEach(b=>deleteBookingById(b.id));showToast(`${toRemove.length} geçmiş kayıt silindi.`);render();}
+const OWNER_LINK_ERRORS={email_in_use:"Bu e-posta başka bir işletmeye tanımlı.",password_required:"Bu e-posta için hesap yok; şifre de girin (en az 6 karakter).",weak_password:"Şifre en az 6 karakter olmalıdır.",invalid_email:"Geçerli bir e-posta girin.",forbidden:"Bu işlem için yönetici yetkisi gerekli.",create_failed:"Giriş hesabı oluşturulamadı.",update_failed:"Şifre güncellenemedi.",link_failed:"Hesap işletmeye bağlanamadı."};
+async function adminLinkOwnerAccount(venueId,email,password){
+  if(state.currentUser&&String(state.currentUser.email||"").toLowerCase()===email)return{ok:false,msg:"Yönetici e-postası işletmeye bağlanamaz."};
+  try{
+    const{data,error}=await sb.functions.invoke("admin-manage-owner",{body:{venue_id:venueId,email,password:password||undefined}});
+    let code=data&&data.error;
+    if(error){try{const body=error.context&&typeof error.context.json==="function"?await error.context.json():null;code=(body&&body.error)||code||"";}catch(e){}}
+    if(error||!data||!data.ok)return{ok:false,msg:OWNER_LINK_ERRORS[code]||"Giriş hesabı işlemi başarısız."};
+    await fetchPrivateData(venueId);
+    return{ok:true,created:Boolean(data.created)};
+  }catch(e){return{ok:false,msg:"Giriş hesabı işlemi başarısız."};}
+}
+async function adminUnlinkOwner(venueId){
+  const{data,error}=await sb.from("venue_private").update({owner_email:"",owner_id:null}).eq("venue_id",venueId).select().maybeSingle();
+  if(error){reportWriteError(error);return;}
+  if(data){serverPrivRows[venueId]=cloneRow(data);mergePrivIntoVenue(state.venues.find(x=>x.id===venueId),data);}
+}
+async function adminDeleteVenue(id){const v=state.venues.find(x=>x.id===id);if(!confirm(`"${v?v.name:id}" ve tüm rezervasyonları kalıcı olarak silinsin mi?`))return;const{error}=await sb.from("venues").delete().eq("id",id);if(error){reportWriteError(error);return;}state.venues=state.venues.filter(x=>x.id!==id);state.managedBookings=state.managedBookings.filter(b=>b.venueId!==id);delete serverVenueRows[id];delete serverPrivRows[id];cacheVenues();showToast(t("savedToast"));render();}
+function adminPurgeAllPast(){const toRemove=state.managedBookings.filter(b=>b.status==="rejected"||b.rated||isBookingPastOrCompleted(b));if(toRemove.length===0){showToast("Silinecek geçmiş rezervasyon bulunamadı.");return;}deleteBookingsByIds(toRemove.map(b=>b.id));showToast(`${toRemove.length} geçmiş kayıt silindi.`);render();}
+
+// ═════════════ Eski Firebase verisini Supabase'e aktarma (yalnızca admin) ═════════════
+const LEGACY_SDK=["https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js","https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js","https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"];
+function loadScriptOnce(src){return new Promise((resolve,reject)=>{const ex=document.querySelector(`script[data-src="${src}"]`);if(ex){if(ex.dataset.loaded==="1")resolve();else{ex.addEventListener("load",()=>resolve());ex.addEventListener("error",reject);}return;}const el=document.createElement("script");el.src=src;el.dataset.src=src;el.onload=()=>{el.dataset.loaded="1";resolve();};el.onerror=()=>reject(new Error("Yüklenemedi: "+src));document.head.appendChild(el);});}
+function importLog(line){state.importLog=(state.importLog?state.importLog+"\n":"")+line;const el=document.getElementById("import-log");if(el){el.textContent=state.importLog;el.scrollTop=el.scrollHeight;}}
+
+const _imp={
+  str:(x,max=2000)=>x==null?"":String(x).slice(0,max),
+  num:(x,def=0)=>{const n=Number(x);return Number.isFinite(n)?n:def;},
+  int:(x,def=0,min=-1e9,max=1e9)=>{const n=Math.round(Number(x));return Number.isFinite(n)?Math.min(max,Math.max(min,n)):def;},
+  arr:x=>Array.isArray(x)?x:[],
+  obj:x=>x&&typeof x==="object"&&!Array.isArray(x)?x:{},
+  isDate:x=>typeof x==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(x)&&!isNaN(Date.parse(x)),
+  iso:(x,def)=>{if(x&&typeof x.toDate==="function")return x.toDate().toISOString();if(typeof x==="string"&&!isNaN(Date.parse(x)))return new Date(x).toISOString();if(typeof x==="number")return new Date(x).toISOString();return def;},
+  counters:(o,isFloat)=>{const out={};for(const[k,v]of Object.entries(_imp.obj(o))){const n=Math.round(Number(v));if(Number.isFinite(n))out[k]=Math.max(0,n);}return out;},
+  uuid:()=>(crypto.randomUUID?crypto.randomUUID():"10000000-1000-4000-8000-100000000000".replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16)))
+};
+const FLOWS=["restaurant","nail","beach","boat"];
+
+function legacyCategoryRow(id,d,idx){const now=new Date().toISOString();return{id:_imp.str(id,60),icon:_imp.str(d.icon,16)||"📌",name:_imp.str(d.name,80)||id,name_en:_imp.str(d.nameEn||d.name,80),name_ru:_imp.str(d.nameRu||d.name,80),name_de:_imp.str(d.nameDe||d.name,80),flow_type:FLOWS.includes(d.flowType)?d.flowType:"nail",sort_order:idx+1,created_at:now};}
+function legacyVenueRow(id,d,catIds,catFlow){
+  const now=new Date().toISOString(),cat=catIds.has(d.category)?d.category:null,flow=catFlow[cat]||"nail";
+  return{id:_imp.str(id,100),name:_imp.str(d.name,120)||"İşletme",category:cat,city:_imp.str(d.city,60)||"Antalya",district:_imp.str(d.district,80),whatsapp:_imp.str(d.whatsapp,20),website_url:_imp.str(d.websiteUrl,500),instagram_url:_imp.str(d.instagramUrl,500),google_map_url:_imp.str(d.googleMapUrl,1000),google_reviews_url:_imp.str(d.googleReviewsUrl,1000),description:_imp.str(d.description,4000),booking_rule:_imp.str(d.bookingRule,2000),image:_imp.str(d.image,2000000),voucher_image:_imp.str(d.voucherImage,2000000),
+    active:d.active!==false,featured:Boolean(d.featured),transfer_enabled:d.transferEnabled!==false,board_enabled:d.boardEnabled!==false,accounting_enabled:d.accountingEnabled!==false,
+    rating_sum:Math.max(0,_imp.num(d.ratingSum,5)),rating_count:_imp.int(d.ratingCount,1,0),default_slot_quota:_imp.int(d.defaultSlotQuota,flow==="nail"?1:5,0,100000),capacity_total:_imp.int(d.capacityTotal,50,0,100000),
+    time_slots:_imp.arr(d.timeSlots).map(x=>_imp.str(x,10)).filter(Boolean),areas:_imp.arr(d.areas).map(x=>_imp.str(x,80)).filter(Boolean),closed_areas:_imp.arr(d.closedAreas).map(x=>_imp.str(x,80)).filter(Boolean),closed_dates:_imp.arr(d.closedDates).filter(_imp.isDate),specialists:_imp.arr(d.specialists).map(x=>_imp.str(x,80)).filter(Boolean),
+    menu_items:_imp.arr(d.menuItems).filter(m=>m&&typeof m==="object"),slot_quotas:_imp.counters(d.slotQuotas),daily_sold:_imp.counters(d.dailySold),daily_booked:_imp.counters(d.dailyBooked),
+    created_at:_imp.iso(d.createdAt,now),updated_at:now};
+}
+function legacyBookingRow(id,d,venueId,flow){
+  const now=new Date().toISOString(),created=_imp.iso(d.createdAt,now);
+  const date=_imp.isDate(d.date)?d.date:created.slice(0,10);
+  const adults=_imp.int(d.adults,_imp.int(d.guests,1,0,500),0,500),children=_imp.int(d.children,0,0,100);
+  return{id:_imp.str(id,100),customer_token:_imp.uuid(),pass_code:_imp.str(d.passCode,20)||("YR-"+Math.floor(100000+Math.random()*900000)),venue_id:venueId,venue_name:_imp.str(d.venueName,120),category:FLOWS.includes(d.category)?d.category:flow,date,time:_imp.str(d.time,10)||"12:00",
+    guests:_imp.int(d.guests,adults,0,500),adults,children,child_ages:_imp.arr(d.childAges).map(x=>_imp.int(x,0,0,30)).slice(0,children),area:_imp.str(d.area,80),service_id:_imp.str(d.serviceId,100),service_name:_imp.str(d.serviceName,200),service_price:_imp.str(d.servicePrice,60),specialist:_imp.str(d.specialist,80),
+    transfer:Boolean(d.transfer),hotel_name:_imp.str(d.hotelName,120),custom_note:_imp.str(d.customNote,500),customer_name:_imp.str(d.customerName,120).trim()||"Misafir",customer_phone:_imp.str(d.customerPhone,20).replace(/\D/g,""),customer_lang:_imp.str(d.customerLang,5)||"tr",summary:_imp.str(d.summary,400),
+    status:["pending","approved","rejected"].includes(d.status)?d.status:"pending",checked_in:Boolean(d.checkedIn),is_walk_in:Boolean(d.isWalkIn),is_test_booking:Boolean(d.isTestBooking),pay_status:["unpaid","deposit","paid"].includes(d.payStatus)?d.payStatus:"unpaid",
+    paid_amount:Math.max(0,_imp.num(d.paidAmount,0)),total_bill_amount:Math.max(0,_imp.num(d.totalBillAmount,0)),paid_date:_imp.isDate(d.paidDate)?d.paidDate:null,pay_method:_imp.str(d.payMethod,40)||"Nakit",
+    rated:Boolean(d.rated)&&_imp.int(d.rating,0,0,5)>0,rating:_imp.int(d.rating,0,0,5),private_review:_imp.str(d.privateReview,1000),created_at:created,updated_at:now};
+}
+function legacyTelemetryRow(id,d){
+  const ts=_imp.iso(d.ts,new Date().toISOString());
+  const{event,ts:_t,date,hour,lang,id:_i,...rest}=d||{};
+  let data={...rest,_legacy_id:id};
+  if(JSON.stringify(data).length>3000)data={_legacy_id:id,_truncated:true};
+  return{event:_imp.str(event,64)||"unknown",ts,date:_imp.isDate(date)?date:ts.slice(0,10),hour:_imp.str(hour,8),lang:_imp.str(lang,5)||"tr",data};
+}
+
+async function runFirebaseImport(){
+  if(!state.isAdminLogged||state.importRunning)return;
+  const email=(document.getElementById("imp-fb-email")?.value||"").trim(),pass=document.getElementById("imp-fb-pass")?.value||"";
+  if(!email||!pass){showToast("Eski Firebase yönetici e-posta ve şifresini girin.");return;}
+  if(!confirm("Eski Firebase verisi Supabase'e aktarılacak. Aynı kimlikli kayıtlar atlanır (üzerine yazılmaz). Devam edilsin mi?"))return;
+  state.importRunning=true;state.importLog="";render();
+  let app=null;
+  try{
+    importLog("Firebase kitaplığı yükleniyor...");
+    for(const src of LEGACY_SDK)await loadScriptOnce(src);
+    app=firebase.apps.find(a=>a.name==="yerin_legacy")||firebase.initializeApp(LEGACY_FIREBASE_CFG,"yerin_legacy");
+    importLog("Firebase'e giriş yapılıyor...");
+    await app.auth().signInWithEmailAndPassword(email,pass);
+    const fs=app.firestore();
+    importLog("Koleksiyonlar okunuyor...");
+    const get=async(name)=>{try{return(await fs.collection(name).get()).docs;}catch(e){importLog(`⚠ ${name} okunamadı: ${e.code||e.message}`);return[];}};
+    const[catDocs,venueDocs,bookingDocs,telDocs]=await Promise.all([get("categories"),get("venues"),get("bookings"),get("telemetry_events")]);
+    let areaList=[];try{const ad=await fs.collection("settings").doc("areaOptions").get();if(ad.exists&&Array.isArray(ad.data().list))areaList=ad.data().list;}catch(e){importLog("⚠ Bölüm listesi okunamadı");}
+    importLog(`Okundu: ${catDocs.length} kategori, ${areaList.length} bölüm, ${venueDocs.length} işletme, ${bookingDocs.length} rezervasyon, ${telDocs.length} olay.`);
+
+    const categories=catDocs.map((d,i)=>legacyCategoryRow(d.id,d.data(),i));
+    const catIds=new Set([...state.categories.map(c=>c.id),...categories.map(c=>c.id)]);
+    const catFlow={};state.categories.forEach(c=>{catFlow[c.id]=c.flowType;});categories.forEach(c=>{catFlow[c.id]=c.flow_type;});
+    const area_options=[...new Set(areaList.map(a=>_imp.str(a,80).trim()).filter(Boolean))].map((name,i)=>({name,sort_order:i+1}));
+
+    const venues=[],privs=[],usedEmails=new Set(Object.values(serverPrivRows).map(p=>String(p.owner_email||"").toLowerCase()).filter(Boolean)),venueFlow={},venueByName={};
+    for(const doc of venueDocs){
+      const d=doc.data(),row=legacyVenueRow(doc.id,d,catIds,catFlow);
+      venues.push(row);venueFlow[row.id]=catFlow[row.category]||"nail";venueByName[row.name.trim().toLowerCase()]=row.id;
+      let em=_imp.str(d.ownerEmail,200).trim().toLowerCase();
+      if(em&&(usedEmails.has(em)||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em))){importLog(`⚠ ${row.name}: "${em}" e-postası atlandı (geçersiz veya başka işletmede).`);em="";}
+      if(em)usedEmails.add(em);
+      privs.push({venue_id:row.id,owner_email:em,staff_pin:String(d.staffPin||"").trim(),guest_notes:_imp.obj(d.guestNotes),accounting:{ledger:_imp.arr(_imp.obj(d.accounting).ledger),cari:_imp.arr(_imp.obj(d.accounting).cari),staff:_imp.arr(_imp.obj(d.accounting).staff)}});
+    }
+    state.venues.forEach(v=>{venueFlow[v.id]=venueFlow[v.id]||getVenueFlowType(v);venueByName[String(v.name||"").trim().toLowerCase()]=venueByName[String(v.name||"").trim().toLowerCase()]||v.id;});
+
+    const bookings=[];let skipped=0;
+    for(const doc of bookingDocs){
+      const d=doc.data();
+      let vid=venueFlow[d.venueId]?d.venueId:venueByName[String(d.venueName||"").trim().toLowerCase()];
+      if(!vid){skipped++;continue;}
+      bookings.push(legacyBookingRow(doc.id,d,vid,venueFlow[vid]));
+    }
+    if(skipped)importLog(`⚠ İşletmesi bulunamayan ${skipped} rezervasyon atlandı.`);
+
+    let telemetry=telDocs.map(doc=>legacyTelemetryRow(doc.id,doc.data()));
+    try{
+      const{data:ex}=await sb.from("telemetry_events").select("lid:data->>_legacy_id").not("data->>_legacy_id","is",null).limit(50000);
+      const have=new Set((ex||[]).map(r=>r.lid));
+      const before=telemetry.length;telemetry=telemetry.filter(r=>!have.has(r.data._legacy_id));
+      if(before!==telemetry.length)importLog(`Daha önce aktarılmış ${before-telemetry.length} olay atlandı.`);
+    }catch(e){}
+
+    const totals={categories:0,area_options:0,venues:0,venue_private:0,bookings:0,telemetry:0};
+    const send=async(payload,label)=>{const{data,error}=await sb.rpc("admin_import",{p:payload});if(error)throw new Error(label+": "+(error.message||error));for(const k in totals)totals[k]+=Number((data&&data[k])||0);};
+    importLog("Kategoriler ve bölümler aktarılıyor...");
+    await send({categories,area_options},"kategoriler");
+    for(let i=0;i<venues.length;i+=5){
+      importLog(`İşletmeler aktarılıyor... ${Math.min(i+5,venues.length)}/${venues.length}`);
+      const ids=new Set(venues.slice(i,i+5).map(v=>v.id));
+      await send({venues:venues.slice(i,i+5),venue_private:privs.filter(p=>ids.has(p.venue_id))},"işletmeler");
+    }
+    for(let i=0;i<bookings.length;i+=300){
+      importLog(`Rezervasyonlar aktarılıyor... ${Math.min(i+300,bookings.length)}/${bookings.length}`);
+      await send({bookings:bookings.slice(i,i+300)},"rezervasyonlar");
+    }
+    for(let i=0;i<telemetry.length;i+=500){
+      importLog(`Olaylar aktarılıyor... ${Math.min(i+500,telemetry.length)}/${telemetry.length}`);
+      await send({telemetry:telemetry.slice(i,i+500)},"olaylar");
+    }
+    importLog(`✓ Tamamlandı. Yeni eklenen: ${totals.categories} kategori, ${totals.area_options} bölüm, ${totals.venues} işletme, ${totals.venue_private} gizli kayıt, ${totals.bookings} rezervasyon, ${totals.telemetry} olay.`);
+    await fetchPublicData();await fetchPrivateData(null);await fetchManagedBookings();
+    const needPass=Object.values(serverPrivRows).filter(p=>p.owner_email&&!p.owner_id);
+    if(needPass.length){
+      importLog(`\n🔑 Giriş şifresi belirlenmesi gereken ${needPass.length} işletme (İşletme & Abonelik → Düzenle → Yeni şifre):`);
+      needPass.forEach(p=>{const v=state.venues.find(x=>x.id===p.venue_id);importLog(` • ${v?v.name:p.venue_id} — ${p.owner_email}`);});
+    }
+  }catch(err){
+    importLog("✕ Hata: "+((err&&(err.code||err.message))||err));
+  }finally{
+    if(app){try{await app.auth().signOut();}catch(e){}}
+    state.importRunning=false;render();
+  }
+}
+function renderAdminImportTab(){
+  return`<div class="detail-layout-grid"><div class="panel-card"><div style="font-weight:700;color:var(--brand);margin-bottom:8px;">📥 Eski Firebase Verisini Aktar</div><div style="font-size:12px;color:var(--text-muted);line-height:1.5;margin-bottom:12px;">Eski sistemdeki (Firebase) kategoriler, bölümler, işletmeler, personel PIN'leri, misafir notları, muhasebe kayıtları, rezervasyonlar ve olay kayıtları bu sisteme kopyalanır. Eski veriye dokunulmaz. Aynı kimlikli kayıtlar atlandığından tekrar çalıştırmak güvenlidir.</div><div class="form-group"><input type="email" id="imp-fb-email" class="form-control" placeholder="Eski Firebase yönetici e-postası" value="admin@yerin.co" autocomplete="off" /></div><div class="form-group"><input type="password" id="imp-fb-pass" class="form-control" placeholder="Eski Firebase yönetici şifresi" autocomplete="off" /></div><button class="btn-gold" ${state.importRunning?'disabled':''} onclick="runFirebaseImport()">${state.importRunning?'Aktarılıyor...':'Aktarımı Başlat'}</button><div style="font-size:11px;color:var(--text-muted);margin-top:10px;line-height:1.45;">Not: İşletme sahiplerinin eski şifreleri taşınamaz. Aktarımdan sonra listelenen işletmelere "Düzenle" ekranından yeni şifre belirleyin.</div></div><div class="panel-card"><div class="form-label" style="margin-bottom:8px;">Aktarım Günlüğü</div><pre id="import-log" style="white-space:pre-wrap;font-size:11px;line-height:1.5;max-height:420px;overflow:auto;background:var(--bg-elevated);padding:10px;border-radius:10px;margin:0;">${escapeHtml(state.importLog||"Henüz çalıştırılmadı.")}</pre></div></div>`;
+}
 
 const STORAGE_KEY_TELEMETRY_CACHE="yerin_telemetry_cache_v1";
 let stateTelemetryEvents=[];
@@ -2283,8 +2577,9 @@ function trackYerinEvent(eventName,params={},oncePerSessionKey=""){
   const cached=getTelemetryLocalCache();
   cached.unshift(payload);
   saveTelemetryLocalCache(cached);
-  if(useFirestore&&db){
-    db.collection("telemetry_events").add(payload).catch(()=>{});
+  if(useBackend){
+    const{event,ts,date,hour,lang,...data}=payload;
+    sb.from("telemetry_events").insert({event:String(event).slice(0,64),ts,date,hour,lang,data}).then(()=>{},()=>{});
   }
 }
 
@@ -2309,10 +2604,11 @@ function scheduleSearchTelemetry(term,resultCount){
 
 async function fetchAdminTelemetryEvents(){
   const localEv=getTelemetryLocalCache();
-  if(useFirestore&&db){
+  if(useBackend&&state.isAdminLogged){
     try{
-      const snap=await db.collection("telemetry_events").orderBy("ts","desc").limit(250).get();
-      const cloudEv=snap.docs.map(d=>({id:d.id,...d.data()}));
+      const{data:rows,error}=await sb.from("telemetry_events").select("*").order("ts",{ascending:false}).limit(1000);
+      if(error)throw error;
+      const cloudEv=rows.map(r=>({...(r.data||{}),id:r.id,event:r.event,ts:r.ts,date:r.date,hour:r.hour,lang:r.lang}));
       const merged=[...cloudEv,...localEv];
       const seen=new Set();
       stateTelemetryEvents=merged.filter(ev=>{
