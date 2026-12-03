@@ -1,4 +1,5 @@
 -- yerin.co — tetikleyiciler (kontenjan, puan, koruma) ve RPC fonksiyonları
+-- Not: uzak projede onay penceresi sorunu nedeniyle bu dosya 3 parça halinde uygulandı (logic_triggers, customer_rpc, staff_rpc, function_privileges); içerik aynıdır.
 
 -- ───────────── Yardımcılar ─────────────
 create or replace function public.tr_today()
