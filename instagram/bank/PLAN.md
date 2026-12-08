@@ -1,32 +1,46 @@
-# yerin.co Instagram içerik bankası (18 içerik)
+# yerin.co Instagram yayın planı
 
-Hesap: @yerin.co.official. Her paylaşım onayla yapılır.
+Hesap: @yerin.co.official · Kullanıcı onayı: "plana göre paylaş" (8 Aralık 2026).
+Yayın saatleri (İstanbul): **13:13** ve **20:13**. Her saatte sıradaki tek içerik paylaşılır.
+Durum sütunu yayından sonra güncellenir (✅ + link).
 
-## Başlangıç (eski 3 gönderi silindikten sonra hemen)
-Eski 3 gönderi (post1–3) yeni kullanıcı adıyla yeniden paylaşılır, ardından:
+## Yayınlananlar – 8 Aralık (Gün 0)
+| Format | İçerik | Durum |
+|---|---|---|
+| Post | İşletme sahipleri, bu sizin için (post3) | ✅ |
+| Post | 3 adımda yerini ayırt (post2) | ✅ |
+| Post | Aradığın yerde yerin hazır (post1) | ✅ |
+| Reels | r1_rezervasyon – rezervasyon akışı | ✅ |
+| Story | s01 yeni hesap · r1 video · s03 soru · s04 işletme · s05 SSS | ✅ |
 
-| # | Gün | Format | Dosya | Açıklama |
-|---|-----|--------|-------|----------|
-| 1 | 1. gün | Reels | r1_rezervasyon.mp4 | A |
-| 2 | 1. gün | Story | s01_yenihesap.jpg | — |
-| 3 | 2. gün | Post | p01_telefon.jpg | B |
-| 4 | 2. gün | Story | s02_yakinda.jpg | — |
-| 5 | 3. gün | Reels | r4_telefon.mp4 | C |
-| 6 | 3. gün | Post | p02_restoran.jpg | D |
-| 7 | 4. gün | Post | p03_beach.jpg | E |
-| 8 | 4. gün | Story | s03_soru.jpg | — |
-| 9 | 5. gün | Reels | r3_kategoriler.mp4 | F |
-| 10 | 5. gün | Post | p04_tekne.jpg | G |
-| 11 | 6. gün | Post | p05_guzellik.jpg | H |
-| 12 | 6. gün | Post | p06_qr.jpg | I |
-| 13 | 7. gün | Reels | r2_4dil.mp4 | J |
-| 14 | 7. gün | Post | p07_dil.jpg | K |
-| 15 | 8. gün | Post | p08_isletme.jpg | L |
-| 16 | 8. gün | Story | s04_isletme.jpg | — |
-| 17 | 9. gün | Post | p09_panel.jpg | M |
-| 18 | 10. gün | Post | p10_sss.jpg | N |
+## Takvim
+| # | Tarih | Saat | Format | Dosya | Açıklama | Neden bu sırada | Durum |
+|---|---|---|---|---|---|---|---|
+| 1 | 9 Ara Çar | 13:13 | Post | p01_telefon.jpg | B | Ana mesaj: telefon derdine son | ⏳ |
+| 2 | 9 Ara Çar | 20:13 | Reels | r4_telefon.mp4 | C | Akşam izlenme zirvesi, eğlenceli kanca | ⏳ |
+| 3 | 10 Ara Per | 13:13 | Post | p02_restoran.jpg | D | Öğle saati = yemek planı | ⏳ |
+| 4 | 10 Ara Per | 20:13 | Reels | r3_kategoriler.mp4 | F | Tüm kategorileri tanıt | ⏳ |
+| 5 | 11 Ara Cum | 13:13 | Post | p03_beach.jpg | E | Hafta sonu öncesi | ⏳ |
+| 6 | 11 Ara Cum | 20:13 | Story | s02_yakinda.jpg | — | Hafta sonu hatırlatma | ⏳ |
+| 7 | 12 Ara Cmt | 13:13 | Post | p04_tekne.jpg | G | Hafta sonu gezi modu | ⏳ |
+| 8 | 12 Ara Cmt | 20:13 | Post | p06_qr.jpg | I | Kaydedilen içerik | ⏳ |
+| 9 | 13 Ara Paz | 13:13 | Post | p05_guzellik.jpg | H | Pazar bakım günü | ⏳ |
+| 10 | 13 Ara Paz | 20:13 | Reels | r2_4dil.mp4 | J | Turist & işletme köprüsü | ⏳ |
+| 11 | 14 Ara Pzt | 13:13 | Post | p07_dil.jpg | K | Hafta başı = işletme kitlesi | ⏳ |
+| 12 | 14 Ara Pzt | 20:13 | Post | p08_isletme.jpg | L | İşletme sahiplerine çağrı | ⏳ |
+| 13 | 15 Ara Sal | 13:13 | Post | p09_panel.jpg | M | Panel özellikleri | ⏳ |
+| 14 | 15 Ara Sal | 20:13 | Post | p10_sss.jpg | N | Soruları kapat | ⏳ |
 
-"Patlama" anında sıra beklenmez; gün sırası hızlandırılıp günde 2–3 paylaşıma çıkılabilir.
+Banka bitince haftalık plan görevi yeni içerik taslakları hazırlar.
+
+## Öne çıkanlar (Instagram uygulamasından elle oluşturulur)
+| Sıra | Ad | Kapak | İçine eklenecek story'ler |
+|---|---|---|---|
+| 1 | Yeni ⭐ | cover_yeni.jpg | s01 yeni hesap |
+| 2 | Nasıl? 📱 | cover_nasil.jpg | r1 rezervasyon videosu |
+| 3 | Mekanlar 📍 | cover_mekanlar.jpg | s03 "Bu hafta sonu nereye?" |
+| 4 | İşletme 💼 | cover_isletme.jpg | s04 işletmeler için |
+| 5 | SSS ❓ | cover_sss.jpg | s05 sık sorulanlar |
 
 ## Açıklamalar
 
@@ -110,4 +124,4 @@ En çok sorulanlar 👇
 Başka sorun varsa yorumlara yaz 💬
 #yerinco #sss #rezervasyon
 
-Story'lerde açıklama olmaz; Instagram API anket ya da link etiketi ekleyemez.
+Story'lerde açıklama yok; API anket/link etiketi ekleyemez.
