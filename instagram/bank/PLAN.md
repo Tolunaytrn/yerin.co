@@ -25,7 +25,7 @@ Durum sütunu yayından sonra güncellenir (✅ + link).
 | 7 | 12 Ara Cmt | 13:13 | Post | p04_tekne.jpg | G | Hafta sonu gezi modu | ⏳ |
 | 8 | 12 Ara Cmt | 20:13 | Post | p06_qr.jpg | I | Kaydedilen içerik | ⏳ |
 | 9 | 13 Ara Paz | 13:13 | Post | p05_guzellik.jpg | H | Pazar bakım günü | ⏳ |
-| 10 | 13 Ara Paz | 20:13 | Reels | r2_4dil.mp4 | J | Turist & işletme köprüsü | ⏳ |
+| 10 | 13 Ara Paz | 20:13 | Reels | r2_4dil.mp4 | J | Yabancı misafirler ve işletmeler | ⏳ |
 | 11 | 14 Ara Pzt | 13:13 | Post | p07_dil.jpg | K | Hafta başı = işletme kitlesi | ⏳ |
 | 12 | 14 Ara Pzt | 20:13 | Post | p08_isletme.jpg | L | İşletme sahiplerine çağrı | ⏳ |
 | 13 | 15 Ara Sal | 13:13 | Post | p09_panel.jpg | M | Panel özellikleri | ⏳ |
@@ -96,14 +96,14 @@ Kaydet, lazım olacak 📌
 
 **J – Reels: 4 dil**
 TR · EN · RU · DE 🌍
-Yabancı misafirler de kendi dilinde rezervasyon yapar. İşletmeler için büyük fırsat!
-#yerinco #turizm #antalya #tourism #booking
+Her dilde misafirperverlik: misafirlerin hangi dili konuşursa konuşsun, kendi dilinde rezervasyon yapar. İşletmeler için büyük fırsat!
+#yerinco #antalya #misafirperverlik #booking #rezervasyon
 
 **K – 4 dilde rezervasyon**
-Turist sezonu geliyor, siz hazır mısınız? 🌍
+Sezon geliyor, siz hazır mısınız? 🌍
 yerin.co Türkçe, İngilizce, Rusça ve Almanca çalışır. Misafirleriniz dil engeline takılmadan yer ayırtır.
 İşletmenizi eklemek için DM 💬
-#yerinco #turizm #otelcilik #restoran #antalya
+#yerinco #misafirperverlik #otelcilik #restoran #antalya
 
 **L – Kaçan her arama, kaçan bir müşteri**
 İşletme sahipleri 👋 Yoğun saatte telefona bakamamak müşteri kaybettiriyor.
