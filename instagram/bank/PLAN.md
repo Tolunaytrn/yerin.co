@@ -18,7 +18,7 @@ Durum sütunu yayından sonra güncellenir (✅ + link).
 |---|---|---|---|---|---|---|---|
 | 1 | 9 Ara Çar | 13:13 | Post | p01_telefon.jpg | B | Ana mesaj: telefon derdine son | ✅ 9 Ara 13:13 |
 | 2 | 9 Ara Çar | 20:13 | Reels | r4_telefon.mp4 | C | Akşam izlenme zirvesi, eğlenceli kanca | ✅ 9 Ara 20:13 |
-| 3 | 10 Ara Per | 13:13 | Post | p02_restoran.jpg | D | Öğle saati = yemek planı | ⏳ |
+| 3 | 10 Ara Per | 13:13 | Post | p02_restoran.jpg | D | Öğle saati = yemek planı | ✅ 10 Ara 13:13 |
 | 4 | 10 Ara Per | 20:13 | Reels | r3_kategoriler.mp4 | F | Tüm kategorileri tanıt | ⏳ |
 | 5 | 11 Ara Cum | 13:13 | Post | p03_beach.jpg | E | Hafta sonu öncesi | ⏳ |
 | 6 | 11 Ara Cum | 20:13 | Story | s02_yakinda.jpg | — | Hafta sonu hatırlatma | ⏳ |
