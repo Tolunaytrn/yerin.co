@@ -1,0 +1,25 @@
+{
+  "business": "yerin.co (işletmelere online rezervasyon paneli, aylık abonelik)",
+  "unit": "ücretli işletme / ay",
+  "price": 799,
+  "variable": [
+    {"label": "Ödeme altyapısı komisyonu (~%3 + sabit, varsayım)", "cost": 26},
+    {"label": "Sunucu/veritabanı payı (Supabase, varsayım)", "cost": 15},
+    {"label": "Destek ve kurulum zamanı karşılığı (varsayım)", "cost": 0}
+  ],
+  "fixed_monthly": [
+    {"label": "Reklam ve tanıtım (Instagram vb.)", "cost": 1500},
+    {"label": "Supabase Pro planı (~25 USD, varsayım)", "cost": 1100},
+    {"label": "Alan adı, araçlar, diğer", "cost": 300},
+    {"label": "Kurucu maaşı (şimdilik 0, ödenmiyor)", "cost": 0}
+  ],
+  "startup": [
+    {"label": "Yazılım (zaten yapıldı)", "cost": 0},
+    {"label": "Şirket/e-fatura kurulumu (varsayım)", "cost": 3000},
+    {"label": "Basılı tanıtım (QR stand, broşür)", "cost": 1500}
+  ],
+  "days_per_month": 1,
+  "capacity_per_day": 300,
+  "plan_per_day": 30,
+  "ramp_per_day": [0, 0, 0, 4, 7, 10, 13, 16, 19, 22, 26, 30]
+}
