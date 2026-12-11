@@ -21,7 +21,7 @@ Durum sütunu yayından sonra güncellenir (✅ + link).
 | 3 | 10 Ara Per | 13:13 | Post | p02_restoran.jpg | D | Öğle saati = yemek planı | ✅ 10 Ara 13:13 |
 | 4 | 10 Ara Per | 20:13 | Reels | r3_kategoriler.mp4 | F | Tüm kategorileri tanıt | ✅ 10 Ara 20:13 |
 | 5 | 11 Ara Cum | 13:13 | Post | p03_beach.jpg | E | Hafta sonu öncesi | ✅ 11 Ara 13:13 |
-| 6 | 11 Ara Cum | 20:13 | Story | s02_yakinda.jpg | — | Hafta sonu hatırlatma | ⏳ |
+| 6 | 11 Ara Cum | 20:13 | Story | s02_yakinda.jpg | — | Hafta sonu hatırlatma | ✅ 11 Ara 20:13 |
 | 7 | 12 Ara Cmt | 13:13 | Post | p04_tekne.jpg | G | Hafta sonu gezi modu | ⏳ |
 | 8 | 12 Ara Cmt | 20:13 | Post | p06_qr.jpg | I | Kaydedilen içerik | ⏳ |
 | 9 | 13 Ara Paz | 13:13 | Post | p05_guzellik.jpg | H | Pazar bakım günü | ⏳ |
