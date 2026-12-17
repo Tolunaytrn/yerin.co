@@ -26,7 +26,7 @@ Durum sütunu yayından sonra güncellenir (✅ + link).
 | 8 | 12 Ara Cmt | 20:13 | Post | p06_qr.jpg | I | Kaydedilen içerik | ✅ 13 Ara 13:13 |
 | 9 | 13 Ara Paz | 13:13 | Post | p05_guzellik.jpg | H | Pazar bakım günü | ✅ 16 Ara |
 | 10 | 13 Ara Paz | 20:13 | Reels | r2_4dil.mp4 | J | Yabancı misafirler ve işletmeler | ✅ 16 Ara 13:15 |
-| 11 | 14 Ara Pzt | 13:13 | Post | p07_dil.jpg | K | Hafta başı = işletme kitlesi | ⏳ |
+| 11 | 14 Ara Pzt | 13:13 | Post | p07_dil.jpg | K | Hafta başı = işletme kitlesi | ✅ 17 Ara 13:13 |
 | 12 | 14 Ara Pzt | 20:13 | Post | p08_isletme.jpg | L | İşletme sahiplerine çağrı | ⏳ |
 | 13 | 15 Ara Sal | 13:13 | Post | p09_panel.jpg | M | Panel özellikleri | ⏳ |
 | 14 | 15 Ara Sal | 20:13 | Post | p10_sss.jpg | N | Soruları kapat | ⏳ |
