@@ -125,3 +125,27 @@ Başka sorun varsa yorumlara yaz 💬
 #yerinco #sss #rezervasyon
 
 Story'lerde açıklama yok; API anket/link etiketi ekleyemez.
+
+## Yeni Reels (17 Ara) – meme tarzı, müziği uygulamadan ekle
+Müziksiz hazırlandı: Instagram uygulamasından yüklerken trend bir ses ekle (API ses ekleyemiyor). Önizleme: reels2_onizleme.jpg
+
+| Dosya | Süre | Konu |
+|---|---|---|
+| r5_halisaha.mp4 | 9,2 sn | WhatsApp grubunda saha ayarlama kaosu → yerin.co'da 10 saniye |
+| r6_tirnak.mp4 | 9,0 sn | Tırnakçı "meşgul" / "seni dönerim" → boş saati gör, ayırt |
+| r7_pub.mp4 | 9,2 sn | Cuma akşamı 7 kişi sokakta → perşembeden ayırt |
+
+**O – Halı saha**
+Her hafta aynı film 🎬 Sen de o gruptasın, biliyoruz 😅
+Arkadaşını etiketle, sahayı o ayarlasın 👇
+#halısaha #futbol #antalya #yerinco #maç
+
+**P – Tırnak**
+"Ben seni dönerim 🙃" … dönmedi 💀
+Boş saatleri gör, tek dokunuşla ayırt. Bunu yaşayan arkadaşını etiketle 👇
+#nailart #kalıcıoje #antalya #yerinco #randevu
+
+**R – Pub**
+Cuma akşamı, 7 kişi, rezervasyon yok 🥶
+Bu planı yapan arkadaşını etiketle 👇
+#antalya #kaleiçi #pub #cumaakşamı #yerinco
