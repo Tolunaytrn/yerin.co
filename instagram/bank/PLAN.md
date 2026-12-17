@@ -25,7 +25,7 @@ Durum sütunu yayından sonra güncellenir (✅ + link).
 | 7 | 12 Ara Cmt | 13:13 | Post | p04_tekne.jpg | G | Hafta sonu gezi modu | ✅ 12 Ara 13:13 |
 | 8 | 12 Ara Cmt | 20:13 | Post | p06_qr.jpg | I | Kaydedilen içerik | ✅ 13 Ara 13:13 |
 | 9 | 13 Ara Paz | 13:13 | Post | p05_guzellik.jpg | H | Pazar bakım günü | ✅ 16 Ara |
-| 10 | 13 Ara Paz | 20:13 | Reels | r2_4dil.mp4 | J | Yabancı misafirler ve işletmeler | ⏳ |
+| 10 | 13 Ara Paz | 20:13 | Reels | r2_4dil.mp4 | J | Yabancı misafirler ve işletmeler | ✅ 16 Ara 13:15 |
 | 11 | 14 Ara Pzt | 13:13 | Post | p07_dil.jpg | K | Hafta başı = işletme kitlesi | ⏳ |
 | 12 | 14 Ara Pzt | 20:13 | Post | p08_isletme.jpg | L | İşletme sahiplerine çağrı | ⏳ |
 | 13 | 15 Ara Sal | 13:13 | Post | p09_panel.jpg | M | Panel özellikleri | ⏳ |
