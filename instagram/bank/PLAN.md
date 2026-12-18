@@ -28,7 +28,7 @@ Durum sütunu yayından sonra güncellenir (✅ + link).
 | 10 | 13 Ara Paz | 20:13 | Reels | r2_4dil.mp4 | J | Yabancı misafirler ve işletmeler | ✅ 16 Ara 13:15 |
 | 11 | 14 Ara Pzt | 13:13 | Post | p07_dil.jpg | K | Hafta başı = işletme kitlesi | ✅ 17 Ara 13:13 |
 | 11a | 17 Ara Prş | 16:00 | Reels | r5_halisaha.mp4 | O | Meme: halı saha | ✅ 17 Ara |
-| 11b | 18 Ara Cum | 20:13 | Reels | r6_tirnak.mp4 | P | Meme: tırnak | ⏳ |
+| 11b | 18 Ara Cum | 20:13 | Reels | r6_tirnak.mp4 | P | Meme: tırnak | ✅ 18 Ara 20:13 |
 | 11c | 19 Ara Cmt | 20:13 | Reels | r7_pub.mp4 | R | Meme: pub | ⏳ |
 | 12 | 14 Ara Pzt | 20:13 | Post | p08_isletme.jpg | L | İşletme sahiplerine çağrı | ⏳ |
 | 13 | 15 Ara Sal | 13:13 | Post | p09_panel.jpg | M | Panel özellikleri | ⏳ |
