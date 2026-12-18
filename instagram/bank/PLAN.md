@@ -129,6 +129,9 @@ Başka sorun varsa yorumlara yaz 💬
 
 Story'lerde açıklama yok; API anket/link etiketi ekleyemez.
 
+## İsim kuralı (videolar ve Reels)
+Erkek: Tolunay, Deha, Kubilay, Kayra, Enes, Can, Ömer, Tuncay · Kadın: Nur, Eda, İrem, Esma. Başka isim kullanma.
+
 ## Yeni Reels (17 Ara) – meme tarzı, müziği uygulamadan ekle
 Müziksiz hazırlandı: Instagram uygulamasından yüklerken trend bir ses ekle (API ses ekleyemiyor). Önizleme: reels2_onizleme.jpg
 
