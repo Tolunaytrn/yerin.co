@@ -31,7 +31,7 @@ Durum sütunu yayından sonra güncellenir (✅ + link).
 | 11b | 18 Ara Cum | 20:13 | Reels | r6_tirnak.mp4 | P | Meme: tırnak | ✅ 18 Ara 20:13 |
 | 11c | 19 Ara Cmt | 20:13 | Reels | r7_pub.mp4 | R | Meme: pub | ✅ 19 Ara 20:13 |
 | 12 | 14 Ara Pzt | 20:13 | Post | p08_isletme.jpg | L | İşletme sahiplerine çağrı | ✅ 20 Ara 13:13 |
-| 13 | 15 Ara Sal | 13:13 | Post | p09_panel.jpg | M | Panel özellikleri | ⏳ |
+| 13 | 15 Ara Sal | 13:13 | Post | p09_panel.jpg | M | Panel özellikleri | ✅ 20 Ara 20:13 |
 | 14 | 15 Ara Sal | 20:13 | Post | p10_sss.jpg | N | Soruları kapat | ⏳ |
 
 Banka bitince haftalık plan görevi yeni içerik taslakları hazırlar.
