@@ -33,6 +33,9 @@ Durum sütunu yayından sonra güncellenir (✅ + link).
 | 12 | 14 Ara Pzt | 20:13 | Post | p08_isletme.jpg | L | İşletme sahiplerine çağrı | ✅ 20 Ara 13:13 |
 | 13 | 15 Ara Sal | 13:13 | Post | p09_panel.jpg | M | Panel özellikleri | ✅ 20 Ara 20:13 |
 | 14 | 15 Ara Sal | 20:13 | Post | p10_sss.jpg | N | Soruları kapat | ⏳ |
+| 15 | 21 Ara Pzt | 20:13 | Reels | r8_planci.mp4 | S | POV: planı hep sen yapıyorsun | ⏳ |
+| 16 | 23 Ara Çar | 20:13 | Reels | r9_yilbasi.mp4 | T | Yılbaşı masası | ⏳ |
+| 17 | 25 Ara Cum | 20:13 | Reels | r10_isletme.mp4 | U | İşletme: 12 cevapsız arama | ⏳ |
 
 Banka bitince haftalık plan görevi yeni içerik taslakları hazırlar.
 
@@ -156,8 +159,8 @@ Cuma akşamı, 7 kişi, rezervasyon yok 🥶
 Bu planı yapan arkadaşını etiketle 👇
 #antalya #kaleiçi #pub #cumaakşamı #yerinco
 
-## Hafta 21–27 Aralık önerisi (onay bekliyor)
-Önizleme: hafta52_onizleme.jpg. Onay gelince takvime eklenir.
+## Hafta 21–27 Aralık (onaylandı, takvimde #15–17)
+Önizleme: hafta52_onizleme.jpg. 
 
 | Gün | Dosya | Konu |
 |---|---|---|
