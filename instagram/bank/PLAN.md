@@ -155,3 +155,27 @@ Boş saatleri gör, tek dokunuşla ayırt. Bunu yaşayan arkadaşını etiketle 
 Cuma akşamı, 7 kişi, rezervasyon yok 🥶
 Bu planı yapan arkadaşını etiketle 👇
 #antalya #kaleiçi #pub #cumaakşamı #yerinco
+
+## Hafta 21–27 Aralık önerisi (onay bekliyor)
+Önizleme: hafta52_onizleme.jpg. Onay gelince takvime eklenir.
+
+| Gün | Dosya | Konu |
+|---|---|---|
+| Pzt 21 Ara 20:13 | r8_planci.mp4 | POV: Grupta planı hep sen yapıyorsun (ipucu) |
+| Çar 23 Ara 20:13 | r9_yilbasi.mp4 | Yılbaşına 10 gün kala, her yer dolu (restoran) |
+| Cum 25 Ara 20:13 | r10_isletme.mp4 | Restoran sahibi, cuma 20:00, 12 cevapsız arama (işletme) |
+
+**S – Planlayıcı**
+Grupta planı hep sen mi yapıyorsun? 🫠 Bu sefer 10 saniye sürsün.
+Planı yapan arkadaşını etiketle 👇
+#yerinco #arkadaşgrubu #haftasonu #antalya #rezervasyon
+
+**T – Yılbaşı**
+Yılbaşına 10 gün kala "her yer dolu" muhabbeti başladı 🎄😬
+Son dakikaya kalma, yılbaşı ekibini etiketle 👇
+#yılbaşı #yılbaşıakşamı #antalya #yerinco #restoran
+
+**U – İşletme**
+Cuma 20:00, telefon susmuyor, masa boş kalıyor 📞💸
+yerin.co ile rezervasyonlar panele düşer, tek dokunuşla onaylarsınız. Kurucu işletmelerimize katılın: ilk 30 işletmeye özel 💬
+#yerinco #restoran #işletme #rezervasyonsistemi #antalya
