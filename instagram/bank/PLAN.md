@@ -35,7 +35,7 @@ Durum sütunu yayından sonra güncellenir (✅ + link).
 | 14 | 15 Ara Sal | 20:13 | Post | p10_sss.jpg | N | Soruları kapat | ✅ 21 Ara 13:13 |
 | 15 | 21 Ara Pzt | 20:13 | Reels | r8_planci.mp4 | S | POV: planı hep sen yapıyorsun | ✅ 21 Ara 20:13 |
 | 16 | 23 Ara Çar | 20:13 | Reels | r9_yilbasi.mp4 | T | Yılbaşı masası | ✅ 23 Ara 20:13 |
-| 17 | 25 Ara Cum | 20:13 | Reels | r10_isletme.mp4 | U | İşletme: 12 cevapsız arama | ⏳ |
+| 17 | 25 Ara Cum | 20:13 | Reels | r10_isletme.mp4 | U | İşletme: 12 cevapsız arama | ✅ 25 Ara 20:13 |
 
 Banka bitince haftalık plan görevi yeni içerik taslakları hazırlar.
 
