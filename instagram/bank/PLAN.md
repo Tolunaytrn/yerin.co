@@ -182,3 +182,21 @@ Son dakikaya kalma, yılbaşı ekibini etiketle 👇
 Cuma 20:00, telefon susmuyor, masa boş kalıyor 📞💸
 yerin.co ile rezervasyonlar panele düşer, tek dokunuşla onaylarsınız. Kurucu işletmelerimize katılın: ilk 30 işletmeye özel 💬
 #yerinco #restoran #işletme #rezervasyonsistemi #antalya
+
+## Hafta 28 Ara – 3 Oca (onay bekliyor)
+Öneri: #18 r11 Pzt 28 Ara 20:13 · #19 r12 Çar 30 Ara 20:13 · #20 r13 Cum 1 Oca 20:13
+
+**V – Son gün (r11_songun.mp4)**
+31 Aralık 18:00, ekipte yeri ayarlayacak olan Kayra 🫣
+Her grupta bir Kayra vardır. Seninkini etiketle 👇
+#yılbaşı #yılbaşıakşamı #antalya #yerinco #arkadaşgrubu
+
+**W – Yeni yıl kararı (r12_yeniyil.mp4)**
+2027 kararı: son dakikaya kalmak yok ✨
+Tırnak, brunch, akşam yemeği… hepsini 10 saniyede ayırt. Senin kararın ne? Yorumlara yaz 👇
+#yeniyıl #2027 #yerinco #antalya #rezervasyon
+
+**X – Kurucu işletme (r13_kurucu.mp4)**
+2027'de telefonla rezervasyon almayı bırakın 💼
+Rezervasyonlar panele düşer, tek dokunuşla onaylarsınız. Kurucu işletmelerimize katılın: ilk 30 işletmeye özel 🎁 DM veya WhatsApp'tan yazın.
+#yerinco #restoran #işletme #rezervasyonsistemi #antalya
