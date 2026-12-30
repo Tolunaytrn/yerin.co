@@ -36,6 +36,9 @@ Durum sütunu yayından sonra güncellenir (✅ + link).
 | 15 | 21 Ara Pzt | 20:13 | Reels | r8_planci.mp4 | S | POV: planı hep sen yapıyorsun | ✅ 21 Ara 20:13 |
 | 16 | 23 Ara Çar | 20:13 | Reels | r9_yilbasi.mp4 | T | Yılbaşı masası | ✅ 23 Ara 20:13 |
 | 17 | 25 Ara Cum | 20:13 | Reels | r10_isletme.mp4 | U | İşletme: 12 cevapsız arama | ✅ 25 Ara 20:13 |
+| 18 | 30 Ara Çar | 20:13 | Reels | r11_songun.mp4 | V | Kayra olma (yılbaşı son gün) | ⏳ |
+| 19 | 1 Oca Cum | 20:13 | Reels | r12_yeniyil.mp4 | W | 2027 kararı | ⏳ |
+| 20 | 4 Oca Pzt | 20:13 | Reels | r13_kurucu.mp4 | X | Kurucu işletme | ⏳ |
 
 Banka bitince haftalık plan görevi yeni içerik taslakları hazırlar.
 
@@ -183,8 +186,7 @@ Cuma 20:00, telefon susmuyor, masa boş kalıyor 📞💸
 yerin.co ile rezervasyonlar panele düşer, tek dokunuşla onaylarsınız. Kurucu işletmelerimize katılın: ilk 30 işletmeye özel 💬
 #yerinco #restoran #işletme #rezervasyonsistemi #antalya
 
-## Hafta 28 Ara – 3 Oca (onay bekliyor)
-Öneri: #18 r11 Pzt 28 Ara 20:13 · #19 r12 Çar 30 Ara 20:13 · #20 r13 Cum 1 Oca 20:13
+## Hafta 28 Ara – 4 Oca (onaylandı, takvimde #18–20)
 
 **V – Son gün (r11_songun.mp4)**
 31 Aralık 18:00, ekipte yeri ayarlayacak olan Kayra 🫣
