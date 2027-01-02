@@ -37,7 +37,7 @@ Durum sütunu yayından sonra güncellenir (✅ + link).
 | 16 | 23 Ara Çar | 20:13 | Reels | r9_yilbasi.mp4 | T | Yılbaşı masası | ✅ 23 Ara 20:13 |
 | 17 | 25 Ara Cum | 20:13 | Reels | r10_isletme.mp4 | U | İşletme: 12 cevapsız arama | ✅ 25 Ara 20:13 |
 | 18 | 30 Ara Çar | 20:13 | Reels | r11_songun.mp4 | V | Kayra olma (yılbaşı son gün) | ✅ 30 Ara 20:13 |
-| 19 | 1 Oca Cum | 20:13 | Reels | r12_yeniyil.mp4 | W | 2027 kararı | ⚠️ 1 Oca 20:13 zaman aşımı, kontrol et |
+| 19 | 1 Oca Cum | 20:13 | Reels | r12_yeniyil.mp4 | W | 2027 kararı | ✅ 1 Oca 20:15 |
 | 20 | 4 Oca Pzt | 20:13 | Reels | r13_kurucu.mp4 | X | Kurucu işletme | ⏳ |
 
 Banka bitince haftalık plan görevi yeni içerik taslakları hazırlar.
